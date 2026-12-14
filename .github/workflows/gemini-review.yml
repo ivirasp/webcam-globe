@@ -22,6 +22,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_CLI_TRUST_WORKSPACE: "true"   # sin esto Gemini CLI no corre en modo no interactivo
       PR: ${{ github.event.pull_request.number || github.event.issue.number }}
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +40,8 @@ jobs:
             echo
             echo "## Diff del PR #$PR"; cat /tmp/pr.diff
           } > /tmp/prompt.md
-          gemini -p "$(cat /tmp/prompt.md)" > /tmp/review.md
+          # El prompt va por stdin para no chocar con el límite de longitud de argumentos
+          gemini -p "Sigue las instrucciones del texto recibido y revisa el diff." < /tmp/prompt.md > /tmp/review.md
       - name: Publicar comentario
         run: |
           { echo "### 🔎 Revisión de Gemini"; echo; cat /tmp/review.md;
