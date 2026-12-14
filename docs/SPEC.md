@@ -11,6 +11,7 @@ imagen o el vídeo en directo. Coste objetivo: ~0 €.
 | Fuente | Estado | Formato | Licencia | ¿Re-alojar miniaturas? | Notas |
 |---|---|---|---|---|---|
 | DGT (España, sin País Vasco ni Cataluña) | ✅ importador hecho | DATEX II v3.6 XML | CC BY (citar a la DGT) | Sí, con atribución | `https://nap.dgt.es/datex2/v3/dgt/DevicePublication/camaras_datex2_v36.xml`. El feed antiguo `infocar.dgt.es/.../CCTVSiteTablePublication` está obsoleto. Imagen: `https://etraffic.dgt.es/camarasEtraffic/<id>.jpg` |
+| Vigo (Concello de Vigo, tráfico) | ✅ importador hecho (61 cámaras) | GeoJSON (WGS84) | ODC-BY (citar: «Cámaras: © Concello de Vigo, datos abiertos (ODC-BY)») | Sí, con atribución | Dataset `https://datos-ckan.vigo.org/dataset/t-camaras`; GeoJSON `https://datos.vigo.org/data/trafico/camaras-trafico.geojson` (campos `id`, `nombre`, `url`, `lat`, `lon`). El campo `url` (http, redirige a https) devuelve directamente el JPEG |
 | Windy Webcams API v3 | 🟡 esqueleto | JSON + clave en cabecera `X-WINDY-API-KEY` | Términos de Windy, hay que enlazar a Windy | **No**: en el plan gratuito las URLs de imagen caducan a los 10 min | Pedir las URLs al cargar la vista y mostrarlas directamente, sin caché propia |
 | Ayto. Madrid / Calle 30 | ⬜ por investigar | NAP DGT | | | |
 | MeteoGalicia, AEMET, estaciones de esquí, puertos | ⬜ por investigar | | | | Gemini documenta cada una en `docs/fuentes/` |

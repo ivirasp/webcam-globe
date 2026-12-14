@@ -4,7 +4,8 @@ import sys
 
 from app import db
 
-SOURCES = {"dgt": "importers.dgt", "windy": "importers.windy"}
+SOURCES = {"dgt": "importers.dgt", "windy": "importers.windy",
+           "vigo": "importers.vigo"}
 
 
 def main(argv: list[str]) -> int:

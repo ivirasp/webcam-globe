@@ -20,6 +20,13 @@ SOURCES: dict[str, dict] = {
         "license": "CC BY",
         "url": "https://nap.dgt.es/",
     },
+    "vigo": {
+        "module": "importers.vigo",
+        "name": "Concello de Vigo (tráfico)",
+        "attribution": "Cámaras: © Concello de Vigo, datos abiertos (ODC-BY)",
+        "license": "ODC-BY",
+        "url": "https://datos-ckan.vigo.org/dataset/t-camaras",
+    },
 }
 
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "frontend" / "data" / "cameras.geojson"
