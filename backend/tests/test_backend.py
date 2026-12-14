@@ -160,6 +160,69 @@ def test_build_catalogue_sin_camaras(tmp_path, monkeypatch):
     assert not (tmp_path / "c.geojson").exists()
 
 
+def _prev_catalogue():
+    feat = lambda i, src: {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-2.9, 43.2]},
+                           "properties": {"id": f"{src}:{i}", "name": "c", "source": src,
+                                          "image_url": None, "stream_url": None}}
+    return {"type": "FeatureCollection", "generated_at": "2026-12-13T05:00:00+00:00",
+            "features": [feat(1, "euskadi"), feat(2, "euskadi"), feat(3, "otra")]}
+
+
+def _setup_t22(monkeypatch):
+    from scripts import build_catalogue as bc
+    monkeypatch.setattr(dgt, "fetch", lambda: dgt.parse((FIX / "dgt_sample.xml").read_bytes()))
+    bad = {"module": "importers.no_existe", "name": "Eus", "attribution": "Atrib Eus",
+           "license": "x", "url": "x"}
+    return bc, {"dgt": bc.SOURCES["dgt"], "euskadi": bad}
+
+
+def test_build_catalogue_conserva_fuente_caida(tmp_path, monkeypatch, capsys):
+    import json
+    bc, srcs = _setup_t22(monkeypatch)
+    out = tmp_path / "c.geojson"
+    assert bc.build(out, srcs, previous=_prev_catalogue) == 0  # función inyectada
+    fc = json.loads(out.read_text(encoding="utf-8"))
+    assert sum(f["properties"]["source"] == "euskadi" for f in fc["features"]) == 2
+    assert not any(f["properties"]["source"] == "otra" for f in fc["features"])
+    assert fc["stale_sources"] == {"euskadi": "2026-12-13T05:00:00+00:00"}
+    src = json.loads((tmp_path / "sources.json").read_text(encoding="utf-8"))
+    assert src["euskadi"]["attribution"] == "Atrib Eus" and "dgt" in src
+    assert "se conservan 2 cámaras del catálogo anterior (2026-12-13T05:00:00+00:00)" in capsys.readouterr().err
+
+
+def test_build_catalogue_fuente_vacia_conserva(tmp_path, monkeypatch):
+    import json
+    bc, srcs = _setup_t22(monkeypatch)
+    from importers import euskadi
+    monkeypatch.setattr(euskadi, "fetch", lambda: [])
+    srcs["euskadi"]["module"] = "importers.euskadi"
+    out = tmp_path / "c.geojson"
+    assert bc.build(out, srcs, previous=_prev_catalogue()) == 0  # también acepta un dict
+    assert "euskadi" in json.loads(out.read_text(encoding="utf-8"))["stale_sources"]
+
+
+def test_build_catalogue_caida_sin_anterior_se_omite(tmp_path, monkeypatch):
+    import json
+    bc, srcs = _setup_t22(monkeypatch)
+    prev = {"generated_at": "x", "features": []}
+    out = tmp_path / "c.geojson"
+    assert bc.build(out, srcs, previous=prev) == 0
+    fc = json.loads(out.read_text(encoding="utf-8"))
+    assert fc["stale_sources"] == {}
+    assert {f["properties"]["source"] for f in fc["features"]} == {"dgt"}
+    assert set(json.loads((tmp_path / "sources.json").read_text(encoding="utf-8"))) == {"dgt"}
+
+
+def test_build_catalogue_sin_catalogo_anterior(tmp_path, monkeypatch):
+    import json
+    bc, srcs = _setup_t22(monkeypatch)
+    out = tmp_path / "c.geojson"
+    assert bc.build(out, srcs, previous=lambda: None) == 0  # catálogo anterior ilegible
+    fc = json.loads(out.read_text(encoding="utf-8"))
+    assert fc["stale_sources"] == {}
+    assert {f["properties"]["source"] for f in fc["features"]} == {"dgt"}
+
+
 # ---------- Fuentes oficiales (T17) ----------
 
 def test_utm_to_wgs84():
