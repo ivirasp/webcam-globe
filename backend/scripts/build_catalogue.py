@@ -3,13 +3,19 @@
 Uso: python -m scripts.build_catalogue [salida.geojson]
   (por defecto frontend/data/cameras.geojson; junto a él escribe sources.json)
 
-Si una fuente falla, avisa y sigue con las demás. Solo devuelve error si no hay ninguna cámara.
+Si una fuente falla (o devuelve 0 cámaras), avisa y reutiliza sus cámaras del catálogo publicado
+anterior (CATALOG_URL), marcándola en `stale_sources`. Solo devuelve error si no hay ninguna cámara.
 """
 import importlib
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+import httpx
+
+from app import config
 
 # Para añadir una fuente: nueva entrada con su módulo (debe tener `fetch()`) y sus metadatos.
 SOURCES: dict[str, dict] = {
@@ -78,6 +84,8 @@ SOURCES: dict[str, dict] = {
     },
 }
 
+CATALOG_URL = os.getenv("CATALOG_URL", "https://ivirasp.github.io/webcam-globe/data/cameras.geojson")
+
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "frontend" / "data" / "cameras.geojson"
 
 
@@ -92,25 +100,60 @@ def _feature(cam) -> dict:
             "properties": props}
 
 
-def build(out: Path, sources: dict[str, dict] | None = None) -> int:
+def load_previous(url: str = CATALOG_URL) -> dict | None:
+    """Lee el catálogo publicado anterior (URL o ruta a fichero local); None si no se puede leer."""
+    try:
+        if not url.startswith(("http://", "https://")) and Path(url).is_file():
+            fc = json.loads(Path(url).read_text(encoding="utf-8"))
+        else:
+            r = httpx.get(url, timeout=30, headers={"User-Agent": config.USER_AGENT}, follow_redirects=True)
+            r.raise_for_status()
+            fc = r.json()
+        return fc if isinstance(fc.get("features"), list) else None
+    except Exception as e:
+        print(f"AVISO: no se pudo leer el catálogo anterior ({e}); sin respaldo", file=sys.stderr)
+        return None
+
+
+def build(out: Path, sources: dict[str, dict] | None = None, previous=None) -> int:
+    """`previous`: catálogo anterior (dict) o función sin argumentos que lo devuelve (se llama de forma
+    perezosa, solo si alguna fuente falla o devuelve 0 cámaras); None = sin respaldo."""
     sources = SOURCES if sources is None else sources
-    features, used = [], {}
+    loaded = not callable(previous)
+    features, used, stale = [], {}, {}
     for key, meta in sources.items():
+        cams, error = [], None
         try:
             cams = [c for c in importlib.import_module(meta["module"]).fetch() if c.is_valid()]
         except Exception as e:  # una fuente caída no debe tumbar las demás
-            print(f"AVISO: la fuente '{key}' ha fallado: {e}", file=sys.stderr)
-            continue
-        print(f"[{key}] {len(cams)} cámaras")
+            error = e
         if cams:
+            print(f"[{key}] {len(cams)} cámaras")
             features.extend(_feature(c) for c in cams)
-            used[key] = {k: meta[k] for k in ("name", "attribution", "license", "url")}
+        else:
+            if not loaded:
+                previous, loaded = previous(), True
+            old = [f for f in (previous or {}).get("features", [])
+                   if (f.get("properties") or {}).get("source") == key]
+            motivo = error if error else "0 cámaras"
+            if old:
+                when = previous.get("generated_at") or "desconocido"
+                print(f"AVISO: '{key}' ha fallado ({motivo}); se conservan {len(old)} cámaras "
+                      f"del catálogo anterior ({when})", file=sys.stderr)
+                features.extend(old)
+                stale[key] = when
+            else:
+                print(f"AVISO: la fuente '{key}' ha fallado ({motivo}) y no hay catálogo anterior; se omite",
+                      file=sys.stderr)
+                continue
+        used[key] = {k: meta[k] for k in ("name", "attribution", "license", "url")}
     if not features:
         print("ERROR: ninguna cámara obtenida; no se escribe el catálogo", file=sys.stderr)
         return 1
     out.parent.mkdir(parents=True, exist_ok=True)
     fc = {"type": "FeatureCollection",
           "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+          "stale_sources": stale,
           "features": features}
     out.write_text(json.dumps(fc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (out.parent / "sources.json").write_text(
@@ -120,7 +163,7 @@ def build(out: Path, sources: dict[str, dict] | None = None) -> int:
 
 
 def main(argv: list[str]) -> int:
-    return build(Path(argv[0]) if argv else DEFAULT_OUT)
+    return build(Path(argv[0]) if argv else DEFAULT_OUT, previous=load_previous)
 
 
 if __name__ == "__main__":
