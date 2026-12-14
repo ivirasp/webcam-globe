@@ -34,6 +34,7 @@ import argparse
 import hashlib
 import ipaddress
 import json
+import os
 import re
 import socket
 import sys
@@ -54,8 +55,8 @@ REPO_DIR = BACKEND_DIR.parent
 DEFAULT_OUT = BACKEND_DIR / "data" / "candidates.geojson"
 DEFAULT_DATASETS_OUT = BACKEND_DIR / "data" / "candidate_datasets.json"
 # El catálogo se genera al publicar la web (no está en el repo): se lee de la web publicada.
-DEFAULT_CATALOGS = [str(REPO_DIR / "frontend" / "data" / "cameras.geojson"),
-                    "https://ivirasp.github.io/webcam-globe/data/cameras.geojson"]
+CATALOG_URL = os.getenv("CATALOG_URL", "https://ivirasp.github.io/webcam-globe/data/cameras.geojson")
+DEFAULT_CATALOGS = [str(REPO_DIR / "frontend" / "data" / "cameras.geojson"), CATALOG_URL]
 DEFAULT_SEEDS = Path(__file__).resolve().parent / "seed_urls.txt"
 # Fuentes que ya tienen importador: si un dataset apunta aquí, se marca como integrado.
 INTEGRATED_HINTS = [
@@ -405,7 +406,7 @@ def parse_datos_gob(payload: dict) -> list[dict]:
     return out
 
 
-def known_urls_from_geojson(path, fetch=None) -> set[str]:
+def known_urls_from_geojson(path, fetch=None, log=None) -> set[str]:
     """URLs ya conocidas (catálogo oficial o candidatos previos), normalizadas. `path` puede ser un
     fichero o una URL http(s) (p. ej. el catálogo publicado en GitHub Pages)."""
     try:
@@ -414,14 +415,18 @@ def known_urls_from_geojson(path, fetch=None) -> set[str]:
                 import httpx
 
                 def fetch(u):
-                    r = httpx.get(u, timeout=60, follow_redirects=True,
+                    r = httpx.get(u, timeout=20, follow_redirects=True,
                                   headers={"User-Agent": config.USER_AGENT})
                     r.raise_for_status()
                     return r.text
             data = json.loads(fetch(str(path)))
         else:
             data = json.loads(Path(path).read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001 (fichero inexistente, red caída, JSON roto…)
+    except FileNotFoundError:
+        return set()
+    except Exception as e:  # noqa: BLE001 (red caída, JSON roto…): se sigue, pero se avisa
+        if log:
+            log(f"  aviso: no se pudo leer el catálogo {path}: {e}")
         return set()
     urls = set()
     for f in data.get("features", []):
@@ -728,7 +733,7 @@ def main(argv: list[str] | None = None) -> int:
     previous = load_previous(a.output)
     known = known_urls_from_geojson(a.output) | known_urls_from_db(config.DB_PATH)
     for cat in a.catalog or DEFAULT_CATALOGS:
-        known |= known_urls_from_geojson(cat)
+        known |= known_urls_from_geojson(cat, log=client.log)
     client.log(f"URLs ya conocidas: {len(known)}")
 
     datasets: list[dict] = []
