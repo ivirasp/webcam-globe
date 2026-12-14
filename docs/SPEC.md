@@ -25,6 +25,21 @@ imagen o el vídeo en directo. Coste objetivo: ~0 €.
 - **Si se pasa de ~200k cámaras o hace falta concurrencia de escritura:** migrar a PostgreSQL + PostGIS.
   La capa `app/db.py` aísla las consultas para que la migración sea local.
 
+### Descubrimiento de fuentes nuevas (bandeja de revisión)
+`backend/scripts/discover_sources.py` busca webcams públicas y oficiales y **no publica nada**: deja
+candidatos para revisión humana en `backend/data/` (no se sube al repo).
+- **datos.gob.es** → `candidate_datasets.json`: datasets que parecen catálogos de cámaras (para crear
+  importadores). Se usa `/apidata/catalog/dataset/{keyword|title}/{término}.json`, porque
+  `dataset.json?title=` ignora el filtro. La búsqueda por título es ruidosa y se filtra por relevancia.
+- **Búsqueda web** (`ddgs`, motor DuckDuckGo) → `candidates.geojson`: cámaras sueltas (imagen, MJPEG,
+  HLS o iframe en directo) con `confidence` `high` (coordenadas en la página) o `medium` (geocodificadas
+  con Nominatim) y `status: pending`.
+- Respeta robots.txt, pausa 2,5 s entre peticiones (1 s en Nominatim), User-Agent del proyecto y lista
+  de plataformas comerciales bloqueadas. Las imágenes solo se aceptan si se actualizan (cambian entre dos
+  descargas o sus cabeceras lo indican).
+- Pensado para cron semanal en un VPS (ver cabecera del script). Para pasar un candidato a producción
+  hay que comprobar **licencia y permiso de reutilización** de la web de origen y crear un importador.
+
 ## 2. Worker de miniaturas
 - Descarga el snapshot, lo recorta y redimensiona a **320×180 WebP** y lo guarda en `thumbs/<id>.webp`.
 - **Almacenamiento:** disco local (desarrollo) o **Cloudflare R2** (producción, compatible con S3, vía boto3).
