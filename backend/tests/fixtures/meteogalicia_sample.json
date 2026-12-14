@@ -1,0 +1,8 @@
+{
+  "_nota": "SINTÉTICO, según la especificación de la tarea. Sustituir por registros reales cuando se pueda descargar el endpoint.",
+  "listaCamaras": [
+    {"identificador": 10, "nomeCamara": "Praia de Samil", "concello": "Vigo", "lat": 42.2105, "lon": -8.7745, "imaxeCamara": "https://www.meteogalicia.gal/datosred/camaras/MeteoGalicia/Samil/ultima.jpg"},
+    {"identificador": "11", "nomeCamara": "Torre de Hércules", "concello": "A Coruña", "lat": "43,3858", "lon": "-8,4064", "imaxeCamara": "https://www.meteogalicia.gal/datosred/camaras/MeteoGalicia/Hercules/ultima.jpg"},
+    {"identificador": 12, "nomeCamara": "Sen imaxe", "concello": "Lugo", "lat": 43.0, "lon": -7.5, "imaxeCamara": ""}
+  ]
+}

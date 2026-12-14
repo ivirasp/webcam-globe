@@ -1,0 +1,11 @@
+{
+  "_nota": "Registros 75 y 76 reales (página 1 de la API, coordenadas UTM), salvo el urlImage del 75, que es inventado. El 900 es sintético: la API real solo trae urlImage en parte de las cámaras y no se pudo leer ninguna desde el entorno de desarrollo.",
+  "totalItems": 489,
+  "totalPages": 25,
+  "currentPage": 1,
+  "cameras": [
+    {"cameraId": "75", "sourceId": "2", "cameraName": "CCTV 232 - Cámara DOMO 232", "latitude": "4792953.64", "longitude": "507650.15", "road": "N - 637", "kilometer": "016+500", "address": "Cruces", "urlImage": "https://www.trafikoa.eus/camaras/75.jpg"},
+    {"cameraId": "76", "sourceId": "2", "cameraName": "DOMO 233", "latitude": "4794032.11", "longitude": "502765.43", "road": "N - 637", "kilometer": "011+000", "address": "Cruces"},
+    {"cameraId": "900", "sourceId": "1", "cameraName": "Sintética en grados", "latitude": "43.3183", "longitude": "-1.9812", "road": "GI-20", "kilometer": "", "address": "Donostia", "urlImage": "http://www.trafikoa.eus/camaras/900.jpg"}
+  ]
+}

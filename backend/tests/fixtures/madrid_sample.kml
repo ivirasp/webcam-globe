@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SINTÉTICO: estructura KML típica (ExtendedData + descripción con <img>). Sustituir por registros reales. -->
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <Placemark>
+      <name>Gran Vía - Callao</name>
+      <description><![CDATA[<img src="http://informo.madrid.es/cameras/Camara06303.jpg" width="320">]]></description>
+      <ExtendedData>
+        <Data name="Numero"><value>06303</value></Data>
+        <Data name="Nombre"><value>GRAN VÍA - CALLAO</value></Data>
+      </ExtendedData>
+      <Point><coordinates>-3.7059,40.4200,0</coordinates></Point>
+    </Placemark>
+    <Placemark id="pm2">
+      <name>M-30 Puente de Segovia</name>
+      <Point><coordinates>-3.7213,40.4149</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Sin coordenadas</name>
+      <ExtendedData><Data name="Numero"><value>99999</value></Data></ExtendedData>
+    </Placemark>
+  </Document>
+</kml>

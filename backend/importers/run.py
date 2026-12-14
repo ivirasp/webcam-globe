@@ -5,7 +5,9 @@ import sys
 from app import db
 
 SOURCES = {"dgt": "importers.dgt", "windy": "importers.windy",
-           "vigo": "importers.vigo"}
+           "vigo": "importers.vigo", "meteogalicia": "importers.meteogalicia",
+           "euskadi": "importers.euskadi", "catalunya": "importers.catalunya",
+           "madrid": "importers.madrid"}
 
 
 def main(argv: list[str]) -> int:
