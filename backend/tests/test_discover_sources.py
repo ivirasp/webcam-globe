@@ -159,3 +159,51 @@ def test_parse_datos_gob_filtra_ruido_y_lee_ambos_formatos():
     assert [x["url"].rsplit(".", 1)[-1] for x in out[0]["distributions"]] == ["geojson"]  # xls fuera
     assert out[1]["distributions"][0]["format"] == "vnd.geo+json"
     assert ds.parse_datos_gob({}) == [] and ds.parse_datos_gob({"result": {"items": [None]}}) == []
+
+
+# ---------- Protección SSRF (revisión de Gemini) ----------
+
+def test_is_public_host_rechaza_redes_internas(monkeypatch):
+    for url in ["http://127.0.0.1/cam.jpg", "http://169.254.169.254/latest/meta-data/", "http://10.0.0.5/x",
+                "http://192.168.1.20/video.cgi", "http://[::1]/x", "http://localhost:8000/", "http://nas.local/cam",
+                "http://0.0.0.0/", "http://192.0.2.10/axis-cgi/mjpg/video.cgi"]:
+        assert not ds.is_public_host(url), url
+    assert ds.is_public_host("https://8.8.8.8/x")
+    # nombre que resuelve a una IP privada → fuera; a una pública → dentro
+    monkeypatch.setattr(ds.socket, "getaddrinfo", lambda h, p: [(0, 0, 0, "", ("10.1.2.3", 0))])
+    assert not ds.is_public_host("https://intranet.ejemplo.es/cam.jpg")
+    monkeypatch.setattr(ds.socket, "getaddrinfo", lambda h, p: [(0, 0, 0, "", ("93.184.215.14", 0))])
+    assert ds.is_public_host("https://www.ejemplo.es/cam.jpg")
+    assert ds.should_skip_page("http://192.168.0.1/webcam.html")
+
+
+def test_cliente_no_sigue_redireccion_a_ip_interna(monkeypatch):
+    import httpx
+
+    monkeypatch.setattr(ds.socket, "getaddrinfo", lambda h, p: [(0, 0, 0, "", ("93.184.215.14", 0))])
+    pedidas = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        pedidas.append(str(req.url))
+        if req.url.path == "/robots.txt":
+            return httpx.Response(404)
+        if req.url.path == "/cam.jpg":
+            return httpx.Response(302, headers={"location": "http://169.254.169.254/latest/meta-data/"})
+        if req.url.path == "/buena.jpg":
+            return httpx.Response(301, headers={"location": "/final.jpg"})
+        return httpx.Response(200, headers={"content-type": "image/jpeg"}, content=b"x" * 10)
+
+    c = ds.PoliteClient(delay=0, verbose=False, transport=httpx.MockTransport(handler))
+    assert c.get("https://www.ejemplo.es/cam.jpg", 1000) is None
+    assert not any("169.254" in u for u in pedidas)          # nunca se llega a pedir
+    status, _, body = c.get("https://www.ejemplo.es/buena.jpg", 1000)
+    assert status == 200 and body == b"x" * 10 and pedidas[-1].endswith("/final.jpg")
+    c.close()
+
+
+def test_candidato_no_realojable_y_bandeja_corrupta(tmp_path):
+    f = ds.build_feature(ds.Media("https://e.es/webcam.jpg", "image"), BASE, 40, -3, "high", "x")
+    assert f["properties"]["rehost"] is False
+    bad = tmp_path / "c.geojson"
+    bad.write_text('{"type": "FeatureCollection"}')
+    assert ds.load_previous(bad)["features"] == []

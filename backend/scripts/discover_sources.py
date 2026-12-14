@@ -27,8 +27,10 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import ipaddress
 import json
 import re
+import socket
 import sys
 import time
 import urllib.robotparser
@@ -120,9 +122,27 @@ def is_blocked(url: str) -> bool:
     return _matches(domain_of(url), BLOCKED_DOMAINS)
 
 
+def is_public_host(url: str, resolve: bool = True) -> bool:
+    """Protección SSRF: solo hosts públicos. Rechaza localhost, IPs privadas, loopback, link-local
+    (p. ej. 169.254.169.254, metadatos cloud), reservadas y multicast, también tras resolver el DNS."""
+    host = (urlparse(url).hostname or "").strip("[]").lower()
+    if not host or host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+        return False
+    try:
+        addrs = [ipaddress.ip_address(host)]
+    except ValueError:
+        if not resolve:
+            return True
+        try:
+            addrs = [ipaddress.ip_address(ai[4][0].split("%")[0]) for ai in socket.getaddrinfo(host, None)]
+        except (socket.gaierror, UnicodeError, ValueError):
+            return False
+    return bool(addrs) and all(a.is_global and not a.is_multicast for a in addrs)
+
+
 def should_skip_page(url: str) -> bool:
     return is_blocked(url) or _matches(domain_of(url), SKIP_PAGE_DOMAINS) or \
-        not url.startswith(("http://", "https://"))
+        not url.startswith(("http://", "https://")) or not is_public_host(url, resolve=False)
 
 
 def normalize_url(url: str) -> str:
@@ -192,7 +212,7 @@ def extract_coords(html: str) -> tuple[float, float] | None:
         return r
     for s in soup.find_all("script", attrs={"type": re.compile("ld\\+json", re.I)}):
         try:
-            data = json.loads(s.string or "")
+            data = json.loads(s.get_text() or "")
         except (json.JSONDecodeError, TypeError):
             continue
         if (r := _jsonld_geo(data)):
@@ -306,6 +326,7 @@ def build_feature(media: Media, source_url: str, lat: float, lon: float, confide
             "discovered_at": now or datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "image_url": media.url if is_image else None,
             "stream_url": None if is_image else media.url,
+            "rehost": False,       # regla 6 de AGENTS.md: sin licencia verificada no se re-aloja
             "status": "pending",   # la persona revisora lo cambia a approved / rejected
         },
     }
@@ -382,7 +403,7 @@ def known_urls_from_db(db_path: str) -> set[str]:
     if not Path(db_path).exists():
         return set()
     try:
-        con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        con = sqlite3.connect(f"file:{Path(db_path).resolve().as_posix()}?mode=ro", uri=True)
         rows = con.execute("SELECT image_url, stream_url FROM cameras").fetchall()
         con.close()
     except sqlite3.Error:
@@ -413,11 +434,13 @@ def image_looks_dynamic(first: bytes, second: bytes, headers: dict[str, str], no
 # ---------------------------------------------------------------------------
 
 class PoliteClient:
-    def __init__(self, delay: float = REQUEST_DELAY, timeout: float = 20.0, verbose: bool = True):
+    def __init__(self, delay: float = REQUEST_DELAY, timeout: float = 20.0, verbose: bool = True,
+                 transport=None):
         import httpx
 
         self.delay, self.verbose = delay, verbose
-        self.http = httpx.Client(timeout=timeout, follow_redirects=True,
+        self.http = httpx.Client(timeout=timeout, follow_redirects=False,  # se siguen a mano (SSRF)
+                                 transport=transport,
                                  headers={"User-Agent": config.USER_AGENT, "Accept-Language": "es-ES,es;q=0.9"})
         self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
         self._last = 0.0
@@ -433,13 +456,20 @@ class PoliteClient:
         self._last = time.monotonic()
 
     def allowed(self, url: str) -> bool:
+        if not is_public_host(url):
+            self.log(f"  host no público, descartado: {url}")
+            return False
         p = urlparse(url)
         base = f"{p.scheme}://{p.netloc}"
         if base not in self._robots:
             rp = urllib.robotparser.RobotFileParser()
             try:
                 self._wait()
-                r = self.http.get(base + "/robots.txt")
+                r = self.http.get(base + "/robots.txt", follow_redirects=False)
+                if r.is_redirect:  # robots.txt redirigido: se sigue solo dentro del mismo esquema/host
+                    loc = urljoin(base + "/", r.headers.get("location", ""))
+                    if urlparse(loc).netloc == p.netloc and is_public_host(loc):
+                        r = self.http.get(loc, follow_redirects=False)
                 if r.status_code in (401, 403):
                     rp.disallow_all = True
                 elif r.status_code >= 500:
@@ -454,25 +484,36 @@ class PoliteClient:
         rp = self._robots[base]
         return rp is not None and rp.can_fetch(config.USER_AGENT, url)
 
-    def get(self, url: str, max_bytes: int, stream_check: bool = False):
-        """GET respetando robots y la pausa. Devuelve (status, headers, cuerpo) o None."""
-        if not self.allowed(url):
-            self.log(f"  robots.txt no permite: {url}")
-            return None
-        self._wait()
-        try:
-            with self.http.stream("GET", url) as r:
-                ctype = r.headers.get("content-type", "")
-                buf = bytearray()
-                for chunk in r.iter_bytes():
-                    buf += chunk
-                    # MJPEG: es un flujo infinito, basta con el primer trozo
-                    if len(buf) > max_bytes or (stream_check and "multipart/x-mixed-replace" in ctype):
-                        break
-                return r.status_code, dict(r.headers), bytes(buf[:max_bytes])
-        except Exception as e:  # noqa: BLE001
-            self.log(f"  error {url}: {e}")
-            return None
+    def get(self, url: str, max_bytes: int, stream_check: bool = False, max_redirects: int = 5):
+        """GET respetando robots y la pausa. Sigue redirecciones a mano validando cada salto (host
+        público + robots.txt). Devuelve (status, headers, cuerpo) o None."""
+        for _ in range(max_redirects + 1):
+            if not self.allowed(url):
+                self.log(f"  no permitido (robots.txt o host no público): {url}")
+                return None
+            self._wait()
+            try:
+                with self.http.stream("GET", url) as r:
+                    if r.is_redirect:
+                        url = urljoin(url, r.headers.get("location", ""))
+                        continue
+                    return self._read(r, max_bytes, stream_check)
+            except Exception as e:  # noqa: BLE001
+                self.log(f"  error {url}: {e}")
+                return None
+        self.log(f"  demasiadas redirecciones: {url}")
+        return None
+
+    @staticmethod
+    def _read(r, max_bytes: int, stream_check: bool):
+        ctype = r.headers.get("content-type", "")
+        buf = bytearray()
+        for chunk in r.iter_bytes():
+            buf += chunk
+            # MJPEG: es un flujo infinito, basta con el primer trozo
+            if len(buf) > max_bytes or (stream_check and "multipart/x-mixed-replace" in ctype):
+                break
+        return r.status_code, dict(r.headers), bytes(buf[:max_bytes])
 
     def close(self):
         self.http.close()
@@ -607,7 +648,7 @@ def inspect_page(client: PoliteClient, url: str, known: set[str], geocode: Geoco
 def load_previous(path: Path) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        if data.get("type") == "FeatureCollection":
+        if data.get("type") == "FeatureCollection" and isinstance(data.get("features"), list):
             return data
     except (OSError, json.JSONDecodeError):
         pass
@@ -667,6 +708,7 @@ def main(argv: list[str] | None = None) -> int:
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding="utf-8")
     if datasets or not a.skip_datos:
+        a.datasets_output.parent.mkdir(parents=True, exist_ok=True)
         a.datasets_output.write_text(json.dumps(
             {"generated_at": merged["generated_at"], "datasets": datasets}, ensure_ascii=False, indent=1),
             encoding="utf-8")
