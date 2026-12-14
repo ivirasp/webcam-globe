@@ -37,8 +37,10 @@ map.on('style.load', () => {
 });
 
 // ---------- Datos ----------
-let offline = false;   // true = sin backend, usando data/sample.geojson
-let sample = null;
+let offline = false;   // true = sin backend: catálogo estático (data/cameras.geojson o sample.geojson)
+let sample = null;     // FeatureCollection estático en modo sin API
+let sources = {};      // data/sources.json: {source: {name, attribution, license, url}}
+const OFFLINE_MAX_MARKERS = 60; // no saturar a la DGT con peticiones de imágenes
 
 async function getJSON(url, opts) {
   const r = await fetch(url, opts);
@@ -51,19 +53,28 @@ async function loadCatalogue() {
     return await getJSON(`${API_BASE}/api/cameras.geojson`);
   } catch {
     offline = true;
-    sample = await getJSON('data/sample.geojson');
-    showStatus('Modo demo: sin conexión con la API, datos de ejemplo');
+    sources = await getJSON('data/sources.json').catch(() => ({}));
+    try {
+      sample = await getJSON('data/cameras.geojson');
+      const d = sample.generated_at ? new Date(sample.generated_at).toLocaleDateString() : '?';
+      showStatus(`Catálogo del ${d}: ${sample.features.length} cámaras`);
+    } catch {
+      sample = await getJSON('data/sample.geojson');
+      showStatus('Modo demo: sin conexión con la API, datos de ejemplo');
+    }
     return sample;
   }
 }
 
 async function camerasInBBox(b) {
   if (offline) {
+    const c = map.getCenter();
+    const dist = f => (f.geometry.coordinates[0] - c.lng) ** 2 + (f.geometry.coordinates[1] - c.lat) ** 2;
     return sample.features.filter(f => {
       const [x, y] = f.geometry.coordinates;
       const inLon = b[0] <= b[2] ? x >= b[0] && x <= b[2] : x >= b[0] || x <= b[2];
       return inLon && y >= b[1] && y <= b[3];
-    });
+    }).sort((a, b2) => dist(a) - dist(b2)); // las más cercanas al centro primero
   }
   const fc = await getJSON(`${API_BASE}/api/cameras?bbox=${b.map(n => n.toFixed(4)).join(',')}&limit=${MAX_MARKERS}`);
   return fc.features;
@@ -153,7 +164,7 @@ async function onMoveEnd() {
   }
   if (seq !== moveSeq) return; // el usuario ya se ha movido otra vez
   const keep = new Set();
-  for (const f of feats.slice(0, MAX_MARKERS)) {
+  for (const f of feats.slice(0, offline ? OFFLINE_MAX_MARKERS : MAX_MARKERS)) {
     const p = f.properties;
     keep.add(p.id);
     const thumb = absUrl(p.thumb_url) || (offline ? p.image_url : null);
@@ -228,7 +239,7 @@ async function openCamera(id) {
   const extra = p.extra || {};
   const rows = [
     ['Fuente', p.source?.toUpperCase()],
-    ['Ubicación', [extra.province, extra.city, extra.country].filter(Boolean).join(', ') || null],
+    ['Ubicación', [extra.province || p.province, extra.city || p.city, extra.country].filter(Boolean).join(', ') || null],
     ['Coordenadas', `${lat.toFixed(4)}, ${lon.toFixed(4)}`],
     ['Altitud', p.altitude != null ? `${Math.round(p.altitude)} m` : null],
     ['Miniatura', p.thumb_updated_at ? new Date(p.thumb_updated_at).toLocaleString() : null],
@@ -243,7 +254,7 @@ async function openCamera(id) {
   const official = p.stream_url || extra.source_url || p.image_url;
   src.hidden = !official;
   if (official) src.href = official;
-  document.getElementById('panel-attribution').textContent = p.attribution || extra.attribution || '';
+  document.getElementById('panel-attribution').textContent = p.attribution || sources[p.source]?.attribution || extra.attribution || '';
 
   const url = new URL(location.href);
   url.searchParams.set('cam', id);

@@ -100,3 +100,26 @@ def test_heartbeat_world_ignored(conn):
     api.set_connection(conn)
     TestClient(api.app).post("/api/heartbeat", json={"bbox": [-180, -90, 180, 90]})
     assert db.active_regions(conn) == []
+
+
+def test_build_catalogue(tmp_path, monkeypatch):
+    import json
+    from scripts import build_catalogue as bc
+    monkeypatch.setattr(dgt, "fetch", lambda: dgt.parse((FIX / "dgt_sample.xml").read_bytes()))
+    out = tmp_path / "cameras.geojson"
+    bad = {"module": "importers.no_existe", "name": "x", "attribution": "x", "license": "x", "url": "x"}
+    assert bc.build(out, {"dgt": bc.SOURCES["dgt"], "rota": bad}) == 0  # la fuente rota no tumba el resto
+    fc = json.loads(out.read_text(encoding="utf-8"))
+    assert fc["generated_at"] and fc["features"]
+    p = fc["features"][0]["properties"]
+    assert {"id", "name", "source", "image_url", "stream_url"} <= set(p)
+    assert "attribution" not in p
+    src = json.loads((tmp_path / "sources.json").read_text(encoding="utf-8"))
+    assert set(src) == {"dgt"} and src["dgt"]["attribution"]
+
+
+def test_build_catalogue_sin_camaras(tmp_path, monkeypatch):
+    from scripts import build_catalogue as bc
+    monkeypatch.setattr(dgt, "fetch", lambda: [])
+    assert bc.build(tmp_path / "c.geojson", {"dgt": bc.SOURCES["dgt"]}) == 1
+    assert not (tmp_path / "c.geojson").exists()
