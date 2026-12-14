@@ -40,6 +40,26 @@ def test_m30_parse():
     assert m30.parse(b"<Camaras><Camara><Nombre>x</Nombre></Camara></Camaras>") == []
 
 
+def test_m30_xml_roto_y_url_alternativa():
+    assert m30.parse(b"<Camaras><Camara>") == []
+    assert m30.parse(b"<html>error") == []
+    xml = (b"<Camaras><Camara><Posicion><Latitud>40.4</Latitud><Longitud>-3.7</Longitud></Posicion>"
+           b"<Nombre>X1</Nombre><URL>www.mc30.es/a/b+c.jpg</URL></Camara></Camaras>")
+    assert m30.parse(xml)[0].image_url == "https://www.mc30.es/a/b%2Bc.jpg"
+
+
+def test_malaga_http_mayusculas():
+    d = {"features": [{"properties": {"ID": 1, "URLIMAGEN": "HTTP://x.es/a.jpg"},
+                       "geometry": {"coordinates": [-4.5, 36.7]}}]}
+    assert malaga.parse(d)[0].image_url == "https://x.es/a.jpg"
+
+
+def test_vitoria_id_en_propiedades():
+    d = {"features": [{"properties": {"id": "A1"}, "geometry": {"coordinates": [-2.67, 42.86]}},
+                      {"properties": {"ID": "B2"}, "geometry": {"coordinates": [-2.68, 42.85]}}]}
+    assert [c.id for c in vitoria.parse(d)] == ["vitoria:A1", "vitoria:B2"]
+
+
 def test_t21_registro():
     from importers import run
     from scripts import build_catalogue

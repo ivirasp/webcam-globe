@@ -34,7 +34,7 @@ def parse(data: dict) -> list[Camera]:
         image = str(p.get("URLIMAGEN") or "").strip()
         if not image.lower().startswith(("http://", "https://")):
             image = None
-        elif image.startswith("http://"):
+        elif image.lower().startswith("http://"):
             image = "https://" + image[len("http://"):]
         name = (p.get("DESCRIPCION") or p.get("NOMBRE") or "").strip()
         cams.append(Camera(

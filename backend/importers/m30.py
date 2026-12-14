@@ -23,7 +23,10 @@ def _text(el: ET.Element, path: str) -> str:
 
 
 def parse(xml_bytes: bytes) -> list[Camera]:
-    root = ET.fromstring(xml_bytes)
+    try:
+        root = ET.fromstring(xml_bytes)
+    except ET.ParseError:
+        return []
     cams: list[Camera] = []
     seen: set[str] = set()
     for c in root.iter("Camara"):
@@ -33,7 +36,13 @@ def parse(xml_bytes: bytes) -> list[Camera]:
             continue
         seen.add(name)
         fichero = _text(c, "Fichero")
-        image = f"https://www.mc30.es/xml-data/imagenes_camaras/{quote(fichero, safe='()')}" if fichero else None
+        if fichero:
+            image = f"https://www.mc30.es/xml-data/imagenes_camaras/{quote(fichero, safe='()')}"
+        else:
+            # Alternativa: <URL> (sin esquema o con http://), normalizada a https y codificada
+            url = _text(c, "URL")
+            url = url.split("://", 1)[-1] if url else ""
+            image = "https://" + quote(url, safe="/()") if url else None
         cams.append(Camera(
             id=f"m30:{name}", name=f"M-30 {name}", lat=lat, lon=lon, source="m30",
             image_url=image, stream_url=None, rehost=True,

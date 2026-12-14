@@ -20,7 +20,7 @@ def parse(data: dict) -> list[Camera]:
         if not isinstance(f, dict):
             continue
         p = f.get("properties") or {}
-        cam_id = str(f.get("id") or "").strip()
+        cam_id = str(f.get("id") or p.get("id") or p.get("ID") or "").strip()
         coords = (f.get("geometry") or {}).get("coordinates")
         try:
             lon, lat = float(coords[0]), float(coords[1])
