@@ -22,6 +22,6 @@ Ollama…: tareas pequeñas y cerradas), **Humano** (tú: decides, haces el merg
 | T14 | Importadores de las fuentes que salgan de T07 | Claude / Gratuita | Gemini | pendiente |
 | T15 | Catálogo completo sin servidor, actualizado cada día (`build_catalogue.py` + Pages) | Claude | Humano | hecha |
 | T16 | Importador de cámaras de Vigo | Claude / Gratuita | Gemini | hecha |
-| T17 | Importadores oficiales: MeteoGalicia, Euskadi, Cataluña, Madrid | Claude | Gemini | en revisión |
+| T17 | Importadores oficiales: MeteoGalicia, Euskadi, Cataluña, Madrid | Claude | Gemini | hecha |
 | T18 | Verificar T17 con los datos reales (número de cámaras e imágenes) y ajustar parsers/fixtures | Claude | Humano | pendiente |
-| T19 | Script de descubrimiento de fuentes (`scripts/discover_sources.py`) → bandeja de revisión | Claude | Gemini | en revisión |
+| T19 | Script de descubrimiento de fuentes (`scripts/discover_sources.py`) → bandeja de revisión | Claude | Gemini | hecha |
