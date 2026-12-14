@@ -68,7 +68,7 @@ async function loadCatalogue() {
 
 async function camerasInBBox(b) {
   if (offline) {
-    const c = map.getCenter();
+    const c = map.getCenter().wrap(); // longitud normalizada a [-180, 180]
     const dist = f => (f.geometry.coordinates[0] - c.lng) ** 2 + (f.geometry.coordinates[1] - c.lat) ** 2;
     return sample.features.filter(f => {
       const [x, y] = f.geometry.coordinates;

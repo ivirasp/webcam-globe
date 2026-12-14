@@ -2,7 +2,7 @@ name: Publicar frontend en GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ["frontend/**"]
+    paths: ["frontend/**", "backend/importers/**", "backend/scripts/**", "backend/requirements.txt"]
   schedule:
     - cron: "17 3 * * *"   # cada día de madrugada (UTC), en un minuto que no es :00
   workflow_dispatch:
