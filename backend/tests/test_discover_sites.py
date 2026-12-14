@@ -161,3 +161,80 @@ def test_cache_de_webs_por_categoria():
     assert c["fetched_at"] == "2026-11-01T00:00:00+00:00" and c["failed"] == ["municipio"]  # se reintentará
     c2 = dsites.merge_sites_cache(c, {"municipio": [dsites.Site("https://m.es/", "M", "Q1", "municipio")]}, [])
     assert c2["fetched_at"] != "2026-11-01T00:00:00+00:00" and c2["failed"] == []
+
+
+# ---------- T25: mejoras tras la primera ejecución real ----------
+
+def test_motivos_de_descarte(monkeypatch):
+    import socket as _socket
+
+    def no_resuelve(h, p):
+        raise _socket.gaierror("no existe")
+    monkeypatch.setattr(ds.socket, "getaddrinfo", no_resuelve)
+    assert ds.host_problem("http://webcam-alcudiamar.es/") == "el dominio no existe o no resuelve (DNS)"
+    assert ds.host_problem("http://10.0.0.1/cam.jpg") == "IP privada o reservada"
+    assert ds.host_problem("http://localhost/x") == "host local"
+    monkeypatch.setattr(ds.socket, "getaddrinfo", lambda h, p: [(0, 0, 0, "", ("192.168.1.5", 0))])
+    assert ds.host_problem("http://nas.midominio.es/") == "el dominio apunta a una IP privada"
+    monkeypatch.setattr(ds.socket, "getaddrinfo", lambda h, p: [(0, 0, 0, "", ("93.184.215.14", 0))])
+    assert ds.host_problem("https://www.cuenca.es/webcam") is None
+
+    def handler(req):
+        if req.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nDisallow: /images/\n")
+        return httpx.Response(200, headers={"content-type": "image/jpeg"}, content=b"x" * 10)
+    c = ds.PoliteClient(delay=0, verbose=False, transport=httpx.MockTransport(handler))
+    assert c.get("http://www.movilidadgranada.com/images/camaras/28_58.jpg", 100) is None
+    assert c.last_reason == "robots.txt lo prohíbe"
+    c.close()
+
+
+def test_dominios_irrelevantes_y_reproductores():
+    assert ds.is_blocked("https://web.archive.org/web/2026/https://streetcomplete.app/p/366533.jpg")
+    assert ds.is_blocked("https://static.tp-link.com/upload/case-study/x.jpg")
+    assert ds.MJPEG_HINT.search("https://zoneminder.vera.es/zm/cgi-bin/nph-zms?mode=jpeg&monitor=6")
+    assert ds.MJPEG_HINT.search("http://gavincamping.dyndns.org:8001/snapshot.cgi?chan=0")
+    assert dsites.looks_like_media_url("https://g0.ipcamlive.com/player/player.php?alias=calaagulla&autoplay=0") == "iframe"
+    assert dsites.looks_like_media_url("https://rtsp.me/embed/hd9Rd8r4/") == "iframe"
+    assert dsites.looks_like_media_url("https://www.ipcamlive.com/6149f4deaa509") == "iframe"
+    assert dsites.player_url("https://www.ipcamlive.com/6149f4deaa509") == \
+        "https://g0.ipcamlive.com/player/player.php?alias=6149f4deaa509&autoplay=0"
+    assert dsites.looks_like_media_url("https://zoneminder.vera.es/zm/cgi-bin/nph-zms?mode=jpeg&monitor=1") == "image"
+    assert dsites.looks_like_media_url("https://www.cuenca.es/webcam-anteplaza") is None
+
+
+def test_imagen_etiquetada_no_exige_cambio(monkeypatch):
+    monkeypatch.setattr(ds.socket, "getaddrinfo", lambda h, p: [(0, 0, 0, "", ("93.184.215.14", 0))])
+
+    def handler(req):
+        if req.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(200, headers={"content-type": "image/jpeg"}, content=b"z" * 20_000)  # siempre igual
+    c = ds.PoliteClient(delay=0, verbose=False, transport=httpx.MockTransport(handler))
+    url = "https://etraffic.dgt.es/camarasEtraffic/18.jpg"
+    estricta = ds.Media(url, "image")
+    assert not ds.check_media(c, estricta, wait=0)                      # rastreo normal: se descarta
+    relajada = ds.Media(url, "image")
+    assert ds.check_media(c, relajada, wait=0, require_dynamic=False)   # etiquetada en OSM: se acepta
+    assert relajada.updates == "sin comprobar"
+    f = ds.build_feature(relajada, url, 40, -3, "high", "DGT 18", origin="osm")
+    assert f["properties"]["updates"] == "sin comprobar" and f["properties"]["owner"] == "oficial"
+    c.close()
+
+
+def test_owner_hint():
+    oficiales = {"cuenca.es", "vera.es"}
+    assert ds.owner_hint("http://www.cuenca.es/webcam-plaza-mayor", oficiales) == "oficial"
+    assert ds.owner_hint("https://zoneminder.vera.es/zm/cgi-bin/nph-zms", oficiales) == "oficial"
+    assert ds.owner_hint("https://mct.gencat.cat/mct2bo/TransitCamera?nom=sc63.gif") == "oficial"
+    assert ds.owner_hint("https://www.gipuzkoa.eus/eu/web/ingurumena/hondartzak/web-kamerak") == "oficial"
+    assert ds.owner_hint("https://movilidad.aytoburgos.es/camaras-de-trafico") == "oficial"
+    assert ds.owner_hint("http://www.guenthoer.de/ibiza/") == "privado o desconocido"
+    assert ds.owner_hint("https://campingelrobleverde.com/webcam/", oficiales) == "privado o desconocido"
+
+
+def test_pick_sites_un_dominio_por_tanda():
+    sites = [dsites.Site("http://www.baqueira.es/", "Baqueira", "Q1", "estacion_esqui"),
+             dsites.Site("https://www.baqueira.es/ca", "Baqueira", "Q1", "estacion_esqui"),
+             dsites.Site("https://candanchu.com/", "Candanchú", "Q2", "estacion_esqui")]
+    assert [s.url for s in dsites.pick_sites(sites, {}, 5)] == ["http://www.baqueira.es/", "https://candanchu.com/"]

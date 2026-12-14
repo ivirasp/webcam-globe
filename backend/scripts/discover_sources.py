@@ -85,6 +85,9 @@ BLOCKED_DOMAINS = {
     "meteoblue.com", "infocamaras.com", "webcamsdemexico.com", "lookr.com", "roundshot.com",
     "panomax.com", "feratel.com",
 }
+# No son webcams aunque aparezcan etiquetadas así en OSM: fotos archivadas de cámaras de vigilancia
+# (StreetComplete vía archive.org) e imágenes publicitarias de fabricantes.
+IRRELEVANT_DOMAINS = {"web.archive.org", "archive.org", "streetcomplete.app", "static.tp-link.com"}
 # Dominios que no tiene sentido inspeccionar como "página con webcam" (buscadores, redes, wikis…).
 SKIP_PAGE_DOMAINS = {
     "google.com", "google.es", "bing.com", "duckduckgo.com", "facebook.com", "instagram.com",
@@ -121,7 +124,8 @@ SNAPSHOT_HINT = re.compile(r"(webcam|cam(era|ara)?[\W_]?\d*|snapshot|current|ult
                            r"directo|imagen?\.jpe?g|image\.jpe?g|foto\.jpe?g|refresh)", re.I)
 NOT_SNAPSHOT = re.compile(r"(logo|icon|sprite|banner|avatar|favicon|placeholder|thumb_|cookie|"
                           r"escudo|bandera|social|whatsapp|facebook|twitter|instagram)", re.I)
-MJPEG_HINT = re.compile(r"(mjpe?g|video\.cgi|axis-cgi/mjpg|faststream|nphMotionJpeg)", re.I)
+MJPEG_HINT = re.compile(r"(mjpe?g|video\.cgi|axis-cgi/mjpg|faststream|nphMotionJpeg|nph-zms|"
+                        r"zm/cgi-bin|snapshot\.cgi|image\.cgi|mode=jpeg)", re.I)
 IFRAME_HOSTS = re.compile(r"(youtube\.com/embed|youtube-nocookie\.com/embed|player\.vimeo\.com|"
                           r"ipcamlive\.com|rtsp\.me|g0\.ipcamlive|player\.twitch\.tv|dailymotion\.com/embed)", re.I)
 IFRAME_HINT = re.compile(r"(webcam|cam|live|directo|stream|camara|c%C3%A1mara)", re.I)
@@ -145,26 +149,38 @@ def _matches(host: str, domains: set[str]) -> bool:
 
 
 def is_blocked(url: str) -> bool:
-    """True si la URL pertenece a una plataforma comercial bloqueada (incluye subdominios)."""
-    return _matches(domain_of(url), BLOCKED_DOMAINS)
+    """True si la URL pertenece a una plataforma comercial bloqueada o a un dominio irrelevante."""
+    return _matches(domain_of(url), BLOCKED_DOMAINS | IRRELEVANT_DOMAINS)
 
 
-def is_public_host(url: str, resolve: bool = True) -> bool:
-    """Protección SSRF: solo hosts públicos. Rechaza localhost, IPs privadas, loopback, link-local
-    (p. ej. 169.254.169.254, metadatos cloud), reservadas y multicast, también tras resolver el DNS."""
-    host = (urlparse(url).hostname or "").strip("[]").lower()
+def host_problem(url: str, resolve: bool = True) -> str | None:
+    """Protección SSRF: motivo por el que NO se debe pedir esta URL, o None si el host es público.
+    Rechaza localhost, IPs privadas, loopback, link-local (p. ej. 169.254.169.254, metadatos cloud),
+    reservadas y multicast, también tras resolver el DNS."""
+    try:
+        host = (urlparse(url).hostname or "").strip("[]").lower()
+    except ValueError:
+        return "URL mal formada"
     if not host or host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
-        return False
+        return "host local"
     try:
         addrs = [ipaddress.ip_address(host)]
+        literal = True
     except ValueError:
         if not resolve:
-            return True
+            return None
+        literal = False
         try:
             addrs = [ipaddress.ip_address(ai[4][0].split("%")[0]) for ai in socket.getaddrinfo(host, None)]
         except (socket.gaierror, UnicodeError, ValueError):
-            return False
-    return bool(addrs) and all(a.is_global and not a.is_multicast for a in addrs)
+            return "el dominio no existe o no resuelve (DNS)"
+    if not addrs or not all(a.is_global and not a.is_multicast for a in addrs):
+        return "IP privada o reservada" if literal else "el dominio apunta a una IP privada"
+    return None
+
+
+def is_public_host(url: str, resolve: bool = True) -> bool:
+    return host_problem(url, resolve) is None
 
 
 def should_skip_page(url: str) -> bool:
@@ -279,6 +295,7 @@ class Media:
     media_type: str            # image | hls | iframe
     stream_format: str | None = None   # mjpeg, youtube…
     title: str | None = None
+    updates: str | None = None         # «sí» | «sin comprobar» (imágenes) — lo decide check_media
 
 
 def extract_media(html: str, base_url: str) -> list[Media]:
@@ -332,9 +349,30 @@ def candidate_id(media_url: str) -> str:
     return "cand:" + hashlib.sha1(normalize_url(media_url).encode()).hexdigest()[:12]
 
 
+OFFICIAL_HOST = re.compile(
+    r"(\.gob\.es$|\.gov(\.|$)|ayuntamiento|\bayto|aytes?\b|concello|ajuntament|udala|diputaci|cabildo|"
+    r"consell|(^|\.)(gencat\.cat|xunta\.gal|euskadi\.eus|gipuzkoa\.eus|bizkaia\.eus|araba\.eus|navarra\.es|"
+    r"juntadeandalucia\.es|jcyl\.es|carm\.es|gva\.es|madrid\.es|dgt\.es|aemet\.es|meteogalicia\.gal|"
+    r"puertos\.es|portsdebalears\.com|caib\.es|larioja\.org|asturias\.es|cantabria\.es|aragon\.es|"
+    r"castillalamancha\.es|juntaex\.es|gobiernodecanarias\.org)$)", re.I)
+
+
+def owner_hint(url: str, official_domains: set[str] | frozenset = frozenset()) -> str:
+    """«oficial» si el dominio es de una administración (patrones conocidos o web oficial de un
+    municipio/provincia según Wikidata); si no, «privado o desconocido». Es una pista para revisar."""
+    from scripts.discover_sites import _site_key
+
+    host = domain_of(url)
+    if not host:
+        return "privado o desconocido"
+    if OFFICIAL_HOST.search(host) or _site_key(host) in official_domains:
+        return "oficial"
+    return "privado o desconocido"
+
+
 def build_feature(media: Media, source_url: str, lat: float, lon: float, confidence: str,
                   name: str | None, now: str | None = None, origin: str = "seed",
-                  entity: str | None = None) -> dict:
+                  entity: str | None = None, owner: str | None = None) -> dict:
     """Feature GeoJSON para la bandeja de revisión. Lleva también `image_url`/`stream_url` para que el
     frontend la pueda pintar tal cual (ver contrato `Camera` en AGENTS.md)."""
     name = (media.title or name or domain_of(source_url)).strip()[:120]
@@ -350,6 +388,8 @@ def build_feature(media: Media, source_url: str, lat: float, lon: float, confide
             "media_url": media.url,
             "media_type": media.media_type,
             "stream_format": media.stream_format,
+            "updates": media.updates,             # imagen: «sí» | «sin comprobar»
+            "owner": owner or owner_hint(source_url),   # «oficial» | «privado o desconocido»
             "confidence": confidence,
             "discovered_at": now or datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "image_url": media.url if is_image else None,
@@ -506,6 +546,7 @@ class PoliteClient:
                                  transport=transport,
                                  headers={"User-Agent": config.USER_AGENT, "Accept-Language": "es-ES,es;q=0.9"})
         self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
+        self.last_reason: str | None = None
         self._last = 0.0
 
     def log(self, *a):
@@ -519,8 +560,9 @@ class PoliteClient:
         self._last = time.monotonic()
 
     def allowed(self, url: str) -> bool:
-        if not is_public_host(url):
-            self.log(f"  host no público, descartado: {url}")
+        """¿Se puede pedir? Si no, deja el motivo en `self.last_reason`."""
+        self.last_reason = host_problem(url)
+        if self.last_reason:
             return False
         p = urlparse(url)
         base = f"{p.scheme}://{p.netloc}"
@@ -545,7 +587,14 @@ class PoliteClient:
                 rp = None
             self._robots[base] = rp
         rp = self._robots[base]
-        return rp is not None and rp.can_fetch(config.USER_AGENT, url)
+        if rp is None:
+            self.last_reason = ("robots.txt inaccesible (servidor caído o sin respuesta"
+                                + (f" en el puerto {p.port}" if p.port else "") + "); por prudencia no se toca")
+            return False
+        if not rp.can_fetch(config.USER_AGENT, url):
+            self.last_reason = "robots.txt lo prohíbe"
+            return False
+        return True
 
     def get(self, url: str, max_bytes: int, stream_check: bool = False, max_redirects: int = 5,
             api: bool = False, timeout: float | None = None):
@@ -554,9 +603,13 @@ class PoliteClient:
         `api=True`: para APIs públicas pensadas para uso automático (Wikidata, Overpass); no consulta
         robots.txt (es para rastreadores de páginas), pero sí exige host público y respeta la pausa."""
         for _ in range(max_redirects + 1):
-            ok = is_public_host(url) if api else self.allowed(url)
+            if api:
+                self.last_reason = host_problem(url)
+                ok = self.last_reason is None
+            else:
+                ok = self.allowed(url)
             if not ok:
-                self.log(f"  no permitido (robots.txt o host no público): {url}")
+                self.log(f"  descartado ({self.last_reason}): {url}")
                 return None
             self._wait()
             try:
@@ -587,8 +640,10 @@ class PoliteClient:
         self.http.close()
 
 
-def check_media(client: PoliteClient, m: Media, wait: float) -> bool:
-    """Validación técnica del candidato: responde 200, es lo que dice ser y (si es imagen) se actualiza."""
+def check_media(client: PoliteClient, m: Media, wait: float, require_dynamic: bool = True) -> bool:
+    """Validación técnica del candidato: responde 200, es lo que dice ser y (si es imagen) se actualiza.
+    `require_dynamic=False` para URLs etiquetadas explícitamente como webcam (OSM): muchas cámaras de
+    tráfico refrescan cada 5–10 min y en la espera parecen fijas; se aceptan con `updates: sin comprobar`."""
     if m.media_type == "iframe":
         return True   # no se descarga el reproductor ajeno; lo valida la persona revisora
     if m.media_type == "hls":
@@ -599,7 +654,7 @@ def check_media(client: PoliteClient, m: Media, wait: float) -> bool:
         return False
     ctype = {k.lower(): v for k, v in first[1].items()}.get("content-type", "")
     if "multipart/x-mixed-replace" in ctype:
-        m.stream_format = "mjpeg"
+        m.stream_format, m.updates = "mjpeg", "sí"
         return True
     if not ctype.startswith("image/") or len(first[2]) < MIN_IMAGE_BYTES:
         return False
@@ -607,7 +662,14 @@ def check_media(client: PoliteClient, m: Media, wait: float) -> bool:
     second = client.get(m.url, MAX_IMAGE_BYTES)
     if not second or second[0] != 200:
         return False
-    return image_looks_dynamic(first[2], second[2], first[1])
+    if image_looks_dynamic(first[2], second[2], first[1]):
+        m.updates = "sí"
+        return True
+    if not require_dynamic:
+        m.updates = "sin comprobar"
+        return True
+    client.log(f"  descartada: la imagen no cambia y nada indica que se actualice: {m.url}")
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -696,7 +758,8 @@ def fetch_html(client: PoliteClient, url: str) -> str | None:
 
 def inspect_html(client: PoliteClient, url: str, html: str, known: set[str], geocode: Geocoder, wait: float,
                  fallback: tuple[float, float] | None = None, force: tuple[float, float] | None = None,
-                 origin: str = "seed", entity: str | None = None, name: str | None = None) -> list[dict]:
+                 origin: str = "seed", entity: str | None = None, name: str | None = None,
+                 owner: str | None = None) -> list[dict]:
     """Busca cámaras en un HTML ya descargado. Coordenadas, por orden:
     `force` (posición exacta conocida, p. ej. OSM) → la página → `fallback` (p. ej. el municipio en
     Wikidata) → geocodificar el título con Nominatim."""
@@ -719,7 +782,7 @@ def inspect_html(client: PoliteClient, url: str, html: str, known: set[str], geo
     for m in media[:5]:   # tope por página: evita galerías enteras
         if check_media(client, m, wait):
             feats.append(build_feature(m, url, coords[0], coords[1], confidence, place or name,
-                                       origin=origin, entity=entity))
+                                       origin=origin, entity=entity, owner=owner))
             known.add(normalize_url(m.url))
             client.log(f"  ✓ {m.media_type}: {m.url}")
     return feats
@@ -816,57 +879,9 @@ def main(argv: list[str] | None = None) -> int:
     elif not a.skip_datos:
         log("datos.gob.es: revisado hace menos de 7 días, se salta (usa --full para forzar)")
 
-    # 2) OpenStreetMap (cada 7 días)
-    if not a.skip_osm and (a.full or dsites.is_due(state.get("last_osm"), WEEK)):
-        log("OpenStreetMap (Overpass)…")
-        res = client.get(dsites.OVERPASS_API + "?" + urlencode({"data": dsites.OVERPASS_QUERY}), 50_000_000,
-                         api=True, timeout=200)   # la consulta declara [timeout:180]
-        cams, osm_ok = [], False
-        if res and res[0] == 200:
-            try:
-                cams, osm_ok = dsites.parse_overpass(json.loads(res[2])), True
-            except json.JSONDecodeError:
-                log("  respuesta de Overpass no válida (saturado o cortado); se reintentará")
-        else:
-            log(f"  Overpass no responde ({res[0] if res else 'sin respuesta'})")
-        cams = [c for c in cams if normalize_url(c.url) not in known]
-        log(f"  {len(cams)} webcams etiquetadas en OSM que no conocemos")
-        for i, c in enumerate(cams, 1):
-            log(f"[osm {i}/{len(cams)}] {c.url}")
-            entity, kind = f"osm:{c.osm_id}" + (f" · {c.name}" if c.name else ""), dsites.looks_like_media_url(c.url)
-            if kind:
-                m = Media(c.url, kind, None, c.name or None)
-                if check_media(client, m, a.wait):
-                    add("osm", [build_feature(m, c.url, c.lat, c.lon, "high", c.name, origin="osm", entity=entity)])
-                    known.add(normalize_url(c.url))
-            else:
-                add("osm", inspect_page(client, c.url, known, geocode, a.wait, force=(c.lat, c.lon),
-                                        origin="osm", entity=entity, name=c.name or None))
-            if i % 20 == 0:
-                checkpoint()
-        if osm_ok:   # solo si se leyó bien; si no, se reintenta en la siguiente ejecución
-            state["last_osm"] = started
-        checkpoint()
-
-    # 3) Páginas semilla y búsqueda web opcional (cada semilla, como mucho cada 7 días)
-    pages = [u for u in read_seeds(a.urls)
-             if a.full or dsites.is_due(visited.get(normalize_url(u)), WEEK)]
-    log(f"Páginas semilla pendientes: {len(pages)} ({a.urls})")
-    if a.search and not a.skip_search:
-        log("Búsqueda web…")
-        found = search_web(SEARCH_QUERIES, a.per_query, log=log)
-        if not found:
-            log("  0 resultados: probablemente el buscador bloquea esta IP.")
-        pages += [u for u in found if u not in pages]
-    if a.limit:
-        pages = pages[: a.limit]
-    for i, url in enumerate(pages, 1):
-        log(f"[semilla {i}/{len(pages)}] {url}")
-        add("seed", inspect_page(client, url, known, geocode, a.wait))
-        visited[normalize_url(url)] = started
-
-    # 4) Webs oficiales de Wikidata, por tandas
-    if not a.skip_wikidata and a.sites > 0:
+    # 2) Lista de webs oficiales de Wikidata (cada 30 días); también sirve para saber qué dominios son oficiales
+    sites: list = []
+    if not a.skip_wikidata:
         sites_path = a.state.with_name("sites_cache.json")
         cache = dsites.load_json(sites_path, {})
         if a.refresh_sites or a.full or dsites.is_due(cache.get("fetched_at"), MONTH):
@@ -888,13 +903,75 @@ def main(argv: list[str] | None = None) -> int:
                 if not a.dry_run:
                     dsites.save_json(sites_path, cache)
         sites = dsites.sites_from_cache(cache)
+    official_domains = {dsites._site_key(domain_of(s_.url)) for s_ in sites
+                        if s_.category in ("municipio", "provincia_ccaa") and domain_of(s_.url)}
+
+    # 3) OpenStreetMap (cada 7 días)
+    if not a.skip_osm and (a.full or dsites.is_due(state.get("last_osm"), WEEK)):
+        log("OpenStreetMap (Overpass)…")
+        res = client.get(dsites.OVERPASS_API + "?" + urlencode({"data": dsites.OVERPASS_QUERY}), 50_000_000,
+                         api=True, timeout=200)   # la consulta declara [timeout:180]
+        cams, osm_ok = [], False
+        if res and res[0] == 200:
+            try:
+                cams, osm_ok = dsites.parse_overpass(json.loads(res[2])), True
+            except json.JSONDecodeError:
+                log("  respuesta de Overpass no válida (saturado o cortado); se reintentará")
+        else:
+            log(f"  Overpass no responde ({res[0] if res else 'sin respuesta'})")
+        cams = [c for c in cams if normalize_url(c.url) not in known]
+        log(f"  {len(cams)} webcams etiquetadas en OSM que no conocemos")
+        for i, c in enumerate(cams, 1):
+            log(f"[osm {i}/{len(cams)}] {c.url}")
+            entity, kind = f"osm:{c.osm_id}" + (f" · {c.name}" if c.name else ""), dsites.looks_like_media_url(c.url)
+            owner = owner_hint(c.url, official_domains)
+            if kind:
+                media_url = dsites.player_url(c.url)
+                fmt = "mjpeg" if kind == "image" and MJPEG_HINT.search(media_url) else None
+                m = Media(media_url, kind, fmt, c.name or None)
+                # Etiquetada como webcam por una persona: no se exige que la imagen cambie en la espera
+                if check_media(client, m, a.wait, require_dynamic=False):
+                    add("osm", [build_feature(m, c.url, c.lat, c.lon, "high", c.name, origin="osm",
+                                              entity=entity, owner=owner)])
+                    known.add(normalize_url(c.url))
+                    log(f"  ✓ {kind}" + (f" (actualización {m.updates})" if m.updates else "") + f": {media_url}")
+            else:
+                add("osm", inspect_page(client, c.url, known, geocode, a.wait, force=(c.lat, c.lon),
+                                        origin="osm", entity=entity, name=c.name or None, owner=owner))
+            if i % 20 == 0:
+                checkpoint()
+        if osm_ok:   # solo si se leyó bien; si no, se reintenta en la siguiente ejecución
+            state["last_osm"] = started
+        checkpoint()
+
+    # 4) Páginas semilla y búsqueda web opcional (cada semilla, como mucho cada 7 días)
+    pages = [u for u in read_seeds(a.urls)
+             if a.full or dsites.is_due(visited.get(normalize_url(u)), WEEK)]
+    log(f"Páginas semilla pendientes: {len(pages)} ({a.urls})")
+    if a.search and not a.skip_search:
+        log("Búsqueda web…")
+        found = search_web(SEARCH_QUERIES, a.per_query, log=log)
+        if not found:
+            log("  0 resultados: probablemente el buscador bloquea esta IP.")
+        pages += [u for u in found if u not in pages]
+    if a.limit:
+        pages = pages[: a.limit]
+    for i, url in enumerate(pages, 1):
+        log(f"[semilla {i}/{len(pages)}] {url}")
+        add("seed", inspect_page(client, url, known, geocode, a.wait))
+        visited[normalize_url(url)] = started
+
+    # 5) Webs oficiales de Wikidata, por tandas
+    if not a.skip_wikidata and a.sites > 0:
         todo = dsites.pick_sites(sites, visited, a.sites)
         n_seen = sum(1 for s_ in sites if normalize_url(s_.url) in visited)
         log(f"Webs oficiales: {len(sites)} en total, {n_seen} ya visitadas alguna vez; hoy {len(todo)}")
         for i, site in enumerate(todo, 1):
             log(f"[web {i}/{len(todo)}] {site.category} · {site.name} · {site.url}")
+            owner = ("oficial" if site.category in ("municipio", "provincia_ccaa")
+                     else owner_hint(site.url, official_domains))
             kw = dict(fallback=site.coords, origin="wikidata", entity=f"wikidata:{site.entity} · {site.name}",
-                      name=site.name)
+                      name=site.name, owner=owner)
             html = fetch_html(client, site.url)
             if html:
                 add("wikidata", inspect_html(client, site.url, html, known, geocode, a.wait, **kw))
