@@ -10,9 +10,12 @@ import importlib
 import json
 import os
 import sys
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+
+import httpx
+
+from app import config
 
 # Para añadir una fuente: nueva entrada con su módulo (debe tener `fetch()`) y sus metadatos.
 SOURCES: dict[str, dict] = {
@@ -98,10 +101,14 @@ def _feature(cam) -> dict:
 
 
 def load_previous(url: str = CATALOG_URL) -> dict | None:
-    """Descarga el catálogo publicado anterior; None si no se puede leer."""
+    """Lee el catálogo publicado anterior (URL o ruta a fichero local); None si no se puede leer."""
     try:
-        with urllib.request.urlopen(url, timeout=30) as r:
-            fc = json.loads(r.read().decode("utf-8"))
+        if not url.startswith(("http://", "https://")) and Path(url).is_file():
+            fc = json.loads(Path(url).read_text(encoding="utf-8"))
+        else:
+            r = httpx.get(url, timeout=30, headers={"User-Agent": config.USER_AGENT}, follow_redirects=True)
+            r.raise_for_status()
+            fc = r.json()
         return fc if isinstance(fc.get("features"), list) else None
     except Exception as e:
         print(f"AVISO: no se pudo leer el catálogo anterior ({e}); sin respaldo", file=sys.stderr)
@@ -109,10 +116,10 @@ def load_previous(url: str = CATALOG_URL) -> dict | None:
 
 
 def build(out: Path, sources: dict[str, dict] | None = None, previous=None) -> int:
-    """`previous`: catálogo anterior (dict) o función sin argumentos que lo devuelve; None = sin respaldo."""
+    """`previous`: catálogo anterior (dict) o función sin argumentos que lo devuelve (se llama de forma
+    perezosa, solo si alguna fuente falla o devuelve 0 cámaras); None = sin respaldo."""
     sources = SOURCES if sources is None else sources
-    if callable(previous):
-        previous = previous()
+    loaded = not callable(previous)
     features, used, stale = [], {}, {}
     for key, meta in sources.items():
         cams, error = [], None
@@ -124,11 +131,13 @@ def build(out: Path, sources: dict[str, dict] | None = None, previous=None) -> i
             print(f"[{key}] {len(cams)} cámaras")
             features.extend(_feature(c) for c in cams)
         else:
+            if not loaded:
+                previous, loaded = previous(), True
             old = [f for f in (previous or {}).get("features", [])
                    if (f.get("properties") or {}).get("source") == key]
             motivo = error if error else "0 cámaras"
             if old:
-                when = previous.get("generated_at")
+                when = previous.get("generated_at") or "desconocido"
                 print(f"AVISO: '{key}' ha fallado ({motivo}); se conservan {len(old)} cámaras "
                       f"del catálogo anterior ({when})", file=sys.stderr)
                 features.extend(old)

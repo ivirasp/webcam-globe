@@ -223,6 +223,47 @@ def test_build_catalogue_sin_catalogo_anterior(tmp_path, monkeypatch):
     assert {f["properties"]["source"] for f in fc["features"]} == {"dgt"}
 
 
+def test_build_catalogue_previous_perezoso(tmp_path, monkeypatch):
+    from scripts import build_catalogue as bc
+    monkeypatch.setattr(dgt, "fetch", lambda: dgt.parse((FIX / "dgt_sample.xml").read_bytes()))
+    llamadas = []
+    assert bc.build(tmp_path / "c.geojson", {"dgt": bc.SOURCES["dgt"]},
+                    previous=lambda: llamadas.append(1)) == 0
+    assert llamadas == []  # todas las fuentes OK: no se descarga nada
+
+
+def test_build_catalogue_generated_at_ausente(tmp_path, monkeypatch, capsys):
+    import json
+    bc, srcs = _setup_t22(monkeypatch)
+    prev = _prev_catalogue()
+    del prev["generated_at"]
+    out = tmp_path / "c.geojson"
+    assert bc.build(out, srcs, previous=prev) == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["stale_sources"] == {"euskadi": "desconocido"}
+    assert "(desconocido)" in capsys.readouterr().err
+
+
+def test_load_previous_fichero_local(tmp_path):
+    from scripts import build_catalogue as bc
+    f = tmp_path / "prev.geojson"
+    f.write_text(json.dumps(_prev_catalogue()), encoding="utf-8")
+    assert len(bc.load_previous(str(f))["features"]) == 3
+
+
+def test_load_previous_http_user_agent(monkeypatch):
+    import httpx
+    from app import config
+    from scripts import build_catalogue as bc
+    vistos = {}
+
+    def fake_get(url, **kw):
+        vistos.update(kw)
+        return httpx.Response(200, json=_prev_catalogue(), request=httpx.Request("GET", url))
+    monkeypatch.setattr(httpx, "get", fake_get)
+    assert bc.load_previous("https://example.org/c.geojson")["features"]
+    assert vistos["headers"]["User-Agent"] == config.USER_AGENT
+
+
 # ---------- Fuentes oficiales (T17) ----------
 
 def test_utm_to_wgs84():
