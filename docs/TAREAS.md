@@ -21,4 +21,4 @@ Ollama…: tareas pequeñas y cerradas), **Humano** (tú: decides, haces el merg
 | T13 | Auditoría completa antes de publicar (seguridad, licencias, rendimiento) | Gemini | Humano | pendiente |
 | T14 | Importadores de las fuentes que salgan de T07 | Claude / Gratuita | Gemini | pendiente |
 | T15 | Catálogo completo sin servidor, actualizado cada día (`build_catalogue.py` + Pages) | Claude | Humano | en revisión |
-| T16 | Importador de cámaras de Vigo | Claude / Gratuita | Gemini | pendiente |
+| T16 | Importador de cámaras de Vigo | Claude / Gratuita | Gemini | en revisión |

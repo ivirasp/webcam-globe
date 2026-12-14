@@ -1,0 +1,73 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     -8.74407,
+     42.21836
+    ],
+    "type": "Point"
+   },
+   "type": "Feature",
+   "properties": {
+    "lon": -8.74407,
+    "id": "05",
+    "nombre": "Castelao - Grove",
+    "url": "http://camaras.vigo.org/webcam/camv2.php?id=05",
+    "lat": 42.21836
+   }
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     -8.75131,
+     42.20723
+    ],
+    "type": "Point"
+   },
+   "type": "Feature",
+   "properties": {
+    "lon": -8.75131,
+    "id": "09",
+    "nombre": "Av. Florida - Caramuxo",
+    "url": "http://camaras.vigo.org/webcam/camv2.php?id=09",
+    "lat": 42.20723
+   }
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     -8.72315,
+     42.23753
+    ],
+    "type": "Point"
+   },
+   "type": "Feature",
+   "properties": {
+    "lon": -8.72315,
+    "id": "24",
+    "nombre": "Policarpo Sanz - Reconquista",
+    "url": "http://camaras.vigo.org/webcam/camv2.php?id=24",
+    "lat": 42.23753
+   }
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     -8.7068,
+     42.2429
+    ],
+    "type": "Point"
+   },
+   "type": "Feature",
+   "properties": {
+    "lon": -8.7068,
+    "id": "616",
+    "nombre": "Túnel Areal - Sanjurjo Badía",
+    "url": "http://camaras.vigo.org/webcam/camv2.php?id=616",
+    "lat": 42.2429
+   }
+  }
+ ]
+}

@@ -6,7 +6,9 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app import api, db
-from importers import dgt, windy
+import json
+
+from importers import dgt, vigo, windy
 from worker import capture
 
 FIX = Path(__file__).parent / "fixtures"
@@ -51,6 +53,23 @@ def test_dgt_parse_skips_invalid():
     <loc:latitude>no-numero</loc:latitude><loc:longitude>-3</loc:longitude></ns2:device>
 </d2:payload>"""
     assert dgt.parse(xml) == []
+
+
+def test_vigo_parse():
+    cams = vigo.parse(json.loads((FIX / "vigo_sample.geojson").read_text(encoding="utf-8")))
+    assert [c.id for c in cams] == ["vigo:05", "vigo:09", "vigo:24", "vigo:616"]
+    c = cams[0]
+    assert (c.lat, c.lon) == (42.21836, -8.74407) and c.name == "Castelao - Grove"
+    assert c.source == "vigo" and c.rehost and c.is_valid()
+    assert c.image_url == "https://camaras.vigo.org/webcam/camv2.php?id=05"
+    assert c.extra["license"] == "ODC-BY"
+
+
+def test_vigo_parse_skips_invalid():
+    assert vigo.parse({"features": [
+        {"geometry": None, "properties": {"id": "1", "nombre": "x"}},
+        {"geometry": {"coordinates": [-8.7, 42.2]}, "properties": {"nombre": "sin id"}},
+    ]}) == []
 
 
 def test_windy_parse():
