@@ -9,3 +9,5 @@ backend/data/
 *.db-shm
 .DS_Store
 node_modules/
+frontend/data/cameras.geojson
+frontend/data/sources.json
