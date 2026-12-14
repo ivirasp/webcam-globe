@@ -29,3 +29,4 @@ Ollama…: tareas pequeñas y cerradas), **Humano** (tú: decides, haces el merg
 | T21 | Importadores de fuentes nuevas de datos.gob.es (Málaga, Vitoria-Gasteiz, M30 integradas; 7 descartadas en `docs/fuentes/descartadas.md`) | Claude | Gemini | hecha |
 | T22 | Catálogo: si una fuente falla al publicar, conservar sus cámaras del catálogo anterior (hoy se pierden hasta el día siguiente) | Claude | Gemini | pendiente |
 | T23 | Reintentar desde el VPS las fuentes sin verificar de T21: València, Bizkaia, Pamplona, Bilbao, Sant Boi | Claude | Humano | pendiente |
+| T24 | Descubrimiento sin buscadores: webs oficiales de Wikidata (por tandas) + webcams de OpenStreetMap | Claude | Gemini | en revisión |

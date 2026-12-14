@@ -34,6 +34,14 @@ candidatos para revisión humana en `backend/data/` (no se sube al repo).
 - **datos.gob.es** → `candidate_datasets.json`: datasets que parecen catálogos de cámaras (para crear
   importadores). Se usa `/apidata/catalog/dataset/{keyword|title}/{término}.json`, porque
   `dataset.json?title=` ignora el filtro. La búsqueda por título es ruidosa y se filtra por relevancia.
+- **Wikidata** (sin buscadores): webs oficiales (P856) y coordenadas (P625) de estaciones de esquí,
+  playas, puertos, provincias/CCAA y los ~8.100 municipios. Se rastrean **por tandas** (300/noche por
+  defecto; vuelta completa ≈ 1 mes): portada → enlaces «webcam», «en directo»… (misma web) → cámaras.
+  Si la página no trae coordenadas, se usan las de la entidad en Wikidata (`confidence: medium`).
+- **OpenStreetMap** (Overpass): objetos en España con `contact:webcam`/`webcam`, con su posición exacta
+  (`confidence: high`). Datos OSM: ODbL.
+- Plazos: datos.gob.es, OSM y semillas cada 7 días; lista de webs de Wikidata cada 30. Estado en
+  `backend/data/discover_state.json`; bandeja y estado se guardan cada 20 webs (resiste el `timeout`).
 - **Páginas semilla** (`backend/scripts/seed_urls.txt`, las aportan personas o IAs) y, opcionalmente,
   **búsqueda web** (`--search`, `ddgs`; los buscadores la bloquean desde IPs de VPS y centros de datos)
   → `candidates.geojson`: cámaras sueltas (imagen, MJPEG, HLS o iframe en directo) con `confidence`
