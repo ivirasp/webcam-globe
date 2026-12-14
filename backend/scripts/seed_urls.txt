@@ -1,0 +1,12 @@
+# Páginas semilla para scripts/discover_sources.py
+# Una URL por línea: páginas PÚBLICAS de organismos oficiales (ayuntamientos, diputaciones, puertos,
+# playas, estaciones de esquí…) que muestren una o varias webcams. Lo que va detrás de # se ignora.
+#
+# El script respeta robots.txt, busca las imágenes/streams, comprueba que se actualizan y saca las
+# coordenadas. Nada pasa a producción sin revisión: el resultado va a backend/data/candidates.geojson.
+#
+# Quién las añade: personas o IAs (p. ej. Gemini en la tarea T07). Antes de añadir una web, comprobad
+# que es oficial o pública y que no es una plataforma comercial (ver BLOCKED_DOMAINS en el script).
+#
+# Ejemplo:
+# https://www.ayuntamiento-ejemplo.es/turismo/webcam-playa   # Playa X, Ayto. de Ejemplo
