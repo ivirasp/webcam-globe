@@ -27,6 +27,34 @@ SOURCES: dict[str, dict] = {
         "license": "ODC-BY",
         "url": "https://datos-ckan.vigo.org/dataset/t-camaras",
     },
+    "meteogalicia": {
+        "module": "importers.meteogalicia",
+        "name": "MeteoGalicia (Xunta de Galicia)",
+        "attribution": "Cámaras: © MeteoGalicia, Xunta de Galicia",
+        "license": "Aviso legal Xunta de Galicia (reutilización citando la fuente)",
+        "url": "https://www.meteogalicia.gal/",
+    },
+    "euskadi": {
+        "module": "importers.euskadi",
+        "name": "Tráfico Euskadi (Open Data Euskadi)",
+        "attribution": "Cámaras: © Gobierno Vasco / Open Data Euskadi (CC BY 4.0)",
+        "license": "CC BY 4.0",
+        "url": "https://opendata.euskadi.eus/",
+    },
+    "catalunya": {
+        "module": "importers.catalunya",
+        "name": "Servei Català de Trànsit",
+        "attribution": "Cámaras: © Servei Català de Trànsit, Generalitat de Catalunya (Llicència oberta d'ús d'informació)",
+        "license": "Llicència oberta d'ús d'informació – Catalunya",
+        "url": "https://transit.gencat.cat/",
+    },
+    "madrid": {
+        "module": "importers.madrid",
+        "name": "Ayuntamiento de Madrid (Informo)",
+        "attribution": "Cámaras: © Ayuntamiento de Madrid, datos abiertos (CC BY 4.0)",
+        "license": "CC BY 4.0",
+        "url": "https://informo.madrid.es/",
+    },
 }
 
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "frontend" / "data" / "cameras.geojson"

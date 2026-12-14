@@ -8,7 +8,8 @@ from PIL import Image
 from app import api, db
 import json
 
-from importers import dgt, vigo, windy
+from importers import catalunya, dgt, euskadi, madrid, meteogalicia, vigo, windy
+from importers._geo import utm_to_wgs84
 from worker import capture
 
 FIX = Path(__file__).parent / "fixtures"
@@ -157,3 +158,77 @@ def test_build_catalogue_sin_camaras(tmp_path, monkeypatch):
     monkeypatch.setattr(dgt, "fetch", lambda: [])
     assert bc.build(tmp_path / "c.geojson", {"dgt": bc.SOURCES["dgt"]}) == 1
     assert not (tmp_path / "c.geojson").exists()
+
+
+# ---------- Fuentes oficiales (T17) ----------
+
+def test_utm_to_wgs84():
+    # Puerta del Sol (Madrid) en UTM ETRS89 30N
+    lat, lon = utm_to_wgs84(440298.0, 4474257.0, zone=30)
+    assert abs(lat - 40.4168) < 0.001 and abs(lon - -3.7037) < 0.001
+
+
+def test_meteogalicia_parse():
+    cams = meteogalicia.parse(json.loads((FIX / "meteogalicia_sample.json").read_text()))
+    assert [c.id for c in cams] == ["meteogalicia:10", "meteogalicia:11"]  # la 12 no tiene imagen
+    assert cams[0].name == "Praia de Samil · Vigo" and cams[0].rehost
+    assert (cams[1].lat, cams[1].lon) == (43.3858, -8.4064)  # coma decimal
+    assert all(c.is_valid() for c in cams)
+
+
+def test_euskadi_parse_utm_y_grados():
+    cams = euskadi.parse(json.loads((FIX / "euskadi_sample.json").read_text()))
+    assert [c.id for c in cams] == ["euskadi:75", "euskadi:900"]  # la 76 no tiene urlImage
+    utm = cams[0]
+    assert 43.2 < utm.lat < 43.4 and -3.0 < utm.lon < -2.8  # N-637, Barakaldo/Erandio
+    assert utm.name.startswith("N - 637 km 016+500")
+    assert (cams[1].lat, cams[1].lon) == (43.3183, -1.9812)
+
+
+def test_euskadi_parse_robusto():
+    assert euskadi.parse({"cameras": None}) == []
+    assert euskadi.parse({"cameras": [None, {"cameraId": "1", "latitude": "x", "longitude": "1",
+                                             "urlImage": "https://a/b.jpg"}]}) == []
+
+
+def test_catalunya_parse_gml():
+    cams = catalunya.parse((FIX / "catalunya_sample.xml").read_bytes())
+    assert [c.id for c in cams] == ["catalunya:nc85", "catalunya:sc5"]  # id estable desde sctidcam
+    c = cams[0]
+    assert (c.lat, c.lon) == (41.46672443, 2.17446844)  # gml:coordinates = lon,lat
+    assert c.name == "C-58 km 1.82 (Montcada I Reixac)"
+    assert c.image_url.endswith("sctidcam=nc85.gif")
+
+
+def test_catalunya_parse_datex():
+    xml = b"""<d2:root xmlns:d2="x"><d2:cctvCameraMetadataRecord>
+      <d2:cctvCameraIdentification>CAM-1</d2:cctvCameraIdentification>
+      <d2:latitude>41.5</d2:latitude><d2:longitude>2.1</d2:longitude>
+      <d2:urlLinkAddress>https://ex.cat/cam1.jpg</d2:urlLinkAddress>
+    </d2:cctvCameraMetadataRecord></d2:root>"""
+    cams = catalunya.parse(xml)
+    assert len(cams) == 1 and cams[0].id == "catalunya:CAM-1"
+
+
+def test_madrid_parse_kml():
+    cams = madrid.parse((FIX / "madrid_sample.kml").read_bytes())
+    assert [c.id for c in cams] == ["madrid:06303", "madrid:pm2"]
+    sol = cams[0]
+    assert sol.name == "GRAN VÍA - CALLAO" and (sol.lat, sol.lon) == (40.42, -3.7059)
+    assert sol.image_url == "https://informo.madrid.es/cameras/Camara06303.jpg"  # http → https
+    assert cams[1].image_url == madrid.IMAGE_URL.format(id="pm2")
+
+
+def test_madrid_parse_utm():
+    kml = b"""<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark>
+      <ExtendedData><Data name="Numero"><value>1</value></Data></ExtendedData>
+      <Point><coordinates>440298.0,4474257.0</coordinates></Point></Placemark></kml>"""
+    c = madrid.parse(kml)[0]
+    assert abs(c.lat - 40.4168) < 0.001 and abs(c.lon - -3.7037) < 0.001
+
+
+def test_build_catalogue_todas_las_fuentes():
+    from scripts import build_catalogue
+    assert {"dgt", "vigo", "meteogalicia", "euskadi", "catalunya", "madrid"} <= set(build_catalogue.SOURCES)
+    from importers import run
+    assert {"meteogalicia", "euskadi", "catalunya", "madrid"} <= set(run.SOURCES)
