@@ -1,10 +1,14 @@
 # Agente Gemini en GitHub: revisa automáticamente cada PR siguiendo docs/prompts/revision.md
 # y deja la revisión como comentario. También se lanza escribiendo "@gemini /review" en un PR.
 # Secreto necesario: GEMINI_API_KEY (gratis en https://aistudio.google.com/apikey).
+#
+# Hace UNA sola llamada a la API de Gemini por revisión. Gemini CLI en modo agente hacía decenas
+# de llamadas y agotaba en una sola revisión el cupo gratuito diario (20 peticiones por modelo).
+# Modelo: variable de repositorio GEMINI_MODEL (Settings → Variables). Por defecto, gemini-3.8-flash.
 name: Gemini (revisor)
 on:
   pull_request:
-    types: [opened, synchronize, ready_for_review]
+    types: [opened, ready_for_review]
   issue_comment:
     types: [created]
 
@@ -16,34 +20,60 @@ jobs:
        contains(github.event.comment.body, '@gemini /review') &&
        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      GEMINI_CLI_TRUST_WORKSPACE: "true"   # sin esto Gemini CLI no corre en modo no interactivo
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
       PR: ${{ github.event.pull_request.number || github.event.issue.number }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - run: npm install -g @google/gemini-cli
-      - name: Revisar el diff
+      - name: Preparar el prompt
         run: |
-          gh pr diff "$PR" > /tmp/pr.diff
+          # Los .geojson y fixtures grandes se resumen para no gastar tokens en datos
+          gh pr diff "$PR" | python3 -c '
+          import sys, re
+          out, skip = [], False
+          for line in sys.stdin:
+              if line.startswith("diff --git"):
+                  skip = bool(re.search(r"\.(geojson|xml|json)\b", line))
+                  out.append(line + ("(contenido de datos omitido)\n" if skip else ""))
+              elif not skip:
+                  out.append(line)
+          sys.stdout.write("".join(out)[:400000])
+          ' > /tmp/pr.diff
           {
             cat docs/prompts/revision.md
-            echo
-            echo "## AGENTS.md"; cat AGENTS.md
-            echo
-            echo "## Diff del PR #$PR"; cat /tmp/pr.diff
+            echo; echo "## AGENTS.md"; cat AGENTS.md
+            echo; echo "## Diff del PR #$PR"; cat /tmp/pr.diff
           } > /tmp/prompt.md
-          # El prompt va por stdin para no chocar con el límite de longitud de argumentos
-          gemini -p "Sigue las instrucciones del texto recibido y revisa el diff." < /tmp/prompt.md > /tmp/review.md
+      - name: Revisar con Gemini
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+          prompt = open("/tmp/prompt.md", encoding="utf-8").read()
+          url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
+                 f"{os.environ['GEMINI_MODEL']}:generateContent")
+          req = urllib.request.Request(
+              url, data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode(),
+              headers={"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+          try:
+              with urllib.request.urlopen(req, timeout=300) as r:
+                  data = json.load(r)
+              text = "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
+          except urllib.error.HTTPError as e:
+              body = e.read().decode(errors="replace")[:1500]
+              text = (f"⚠️ Gemini no pudo revisar este PR (HTTP {e.code}).\n\n"
+                      + ("Se ha agotado el cupo gratuito diario de la API de Gemini. "
+                         "Vuelve a comentar `@gemini /review` mañana.\n\n" if e.code == 429 else "")
+                      + f"```\n{body}\n```")
+          open("/tmp/review.md", "w", encoding="utf-8").write(text)
+          PY
       - name: Publicar comentario
         run: |
-          { echo "### 🔎 Revisión de Gemini"; echo; cat /tmp/review.md;
+          { echo "### 🔎 Revisión de Gemini (\`$GEMINI_MODEL\`)"; echo; cat /tmp/review.md;
             echo; echo "_Para que Claude aplique los cambios, comenta: \`@claude aplica la revisión de Gemini\`_"; } > /tmp/body.md
           gh pr comment "$PR" --body-file /tmp/body.md
