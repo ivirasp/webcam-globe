@@ -7,7 +7,9 @@ from app import db
 SOURCES = {"dgt": "importers.dgt", "windy": "importers.windy",
            "vigo": "importers.vigo", "meteogalicia": "importers.meteogalicia",
            "euskadi": "importers.euskadi", "catalunya": "importers.catalunya",
-           "madrid": "importers.madrid"}
+           "madrid": "importers.madrid",
+           "malaga": "importers.malaga",
+           "vitoria": "importers.vitoria", "m30": "importers.m30"}
 
 
 def main(argv: list[str]) -> int:

@@ -63,6 +63,9 @@ INTEGRATED_HINTS = [
     "nap.dgt.es/datex2", "camaras_datex2", "datos.vigo.org/data/trafico/camaras-trafico",
     "opendata.euskadi.eus/contenidos/ds_localizaciones/camaras_trafico", "api.euskadi.eus/traffic",
     "gencat.cat/transit/opendata/cameres", "jsoncamaras.action", "202088-0-trafico-camaras",
+    "informo.madrid.es/informo/tmadrid/cctv", "json-camaras-meteogalicia",
+    "malaga.eu/recursos/transporte/trafico/da_camarastrafico", "vitoria-gasteiz.org/c11-01w/cameras",
+    "mc30.es/xml-data/camaras.xml",
 ]
 
 REQUEST_DELAY = 2.5          # segundos entre peticiones HTTP

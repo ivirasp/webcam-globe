@@ -1,0 +1,99 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "da_camarasTrafico.fid--175d4967_1a272b099dc_-78f6",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -4.539063,
+     36.72406291,
+     0
+    ]
+   },
+   "geometry_name": "SDOGEOMETRIA",
+   "properties": {
+    "ID": 21611,
+    "NOMBRE": "TV87-EL BONI - CAMPANILLAS",
+    "DESCRIPCION": "C/ José Calderón - El Boni",
+    "DIRECCION": "CALLE JOSÉ CALDERÓN, 45 ",
+    "URL": "https://movilidad.malaga.eu/es/servicios/camaras-de-trafico/distrito-9/tv-87/index.html",
+    "EMAIL": null,
+    "CONTACTO": null,
+    "HORARIOS": null,
+    "PRECIOS": null,
+    "TITULARIDAD": "MUNICIPAL",
+    "TARJETAJOVEN": "No",
+    "ACCESOPMR": "No",
+    "URLIMAGEN": "https://ctraficomovilidad.malaga.eu/recursos/movilidad/camaras_trafico/TV-87.jpg"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "da_camarasTrafico.fid--175d4967_1a272b099dc_-78f5",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -4.54486229,
+     36.72806422,
+     0
+    ]
+   },
+   "geometry_name": "SDOGEOMETRIA",
+   "properties": {
+    "ID": 75066,
+    "NOMBRE": "TV100-JOSÉ CALDERÓN - JUNTA DE DISTRITO CAMPANILLAS",
+    "DESCRIPCION": "José Calderón - Junta De Distrito Campanillas",
+    "DIRECCION": "CALLE JOSÉ CALDERÓN, 174 ",
+    "URL": "https://movilidad.malaga.eu/es/servicios/camaras-de-trafico/distrito-9/tv-100/index.html",
+    "EMAIL": null,
+    "CONTACTO": null,
+    "HORARIOS": null,
+    "PRECIOS": null,
+    "TITULARIDAD": "MUNICIPAL",
+    "TARJETAJOVEN": "No",
+    "ACCESOPMR": "No",
+    "URLIMAGEN": "https://ctraficomovilidad.malaga.eu/recursos/movilidad/camaras_trafico/TV-100.jpg"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "da_camarasTrafico.fid--175d4967_1a272b099dc_-78f4",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -4.46271016,
+     36.6937076,
+     0
+    ]
+   },
+   "geometry_name": "SDOGEOMETRIA",
+   "properties": {
+    "ID": 75086,
+    "NOMBRE": "TV120-HERMANOS LUMIERE - LICURGO",
+    "DESCRIPCION": "Hermanos Lumiere - Licurgo",
+    "DIRECCION": "CALLE HERMANOS LUMIÈRE, 14 ",
+    "URL": "https://movilidad.malaga.eu/es/servicios/camaras-de-trafico/distrito-7/tv-120/index.html",
+    "EMAIL": null,
+    "CONTACTO": null,
+    "HORARIOS": null,
+    "PRECIOS": null,
+    "TITULARIDAD": "MUNICIPAL",
+    "TARJETAJOVEN": "No",
+    "ACCESOPMR": "No",
+    "URLIMAGEN": "https://ctraficomovilidad.malaga.eu/recursos/movilidad/camaras_trafico/TV-120.jpg"
+   }
+  }
+ ],
+ "totalFeatures": 145,
+ "numberMatched": 145,
+ "numberReturned": 145,
+ "timeStamp": "2026-12-14T03:55:10.112Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}
