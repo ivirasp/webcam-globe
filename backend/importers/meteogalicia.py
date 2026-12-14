@@ -29,8 +29,10 @@ def _get(d: dict, *keys):
 
 def parse(data) -> list[Camera]:
     items = data.get("listaCamaras") if isinstance(data, dict) else data
+    if not isinstance(items, list):  # p. ej. un mensaje de error en vez de la lista
+        return []
     cams: list[Camera] = []
-    for c in items or []:
+    for c in items:
         if not isinstance(c, dict):
             continue
         cam_id = _get(c, "identificador", "idCamara", "id")

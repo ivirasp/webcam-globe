@@ -66,4 +66,5 @@ def fetch() -> list[Camera]:
             total = int(data.get("totalPages") or 1)
             out += parse(data)
             page += 1
-    return out
+    seen: set[str] = set()  # una cámara puede repetirse si la lista cambia durante la paginación
+    return [c for c in out if not (c.id in seen or seen.add(c.id))]

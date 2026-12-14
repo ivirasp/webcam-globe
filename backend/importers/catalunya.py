@@ -55,6 +55,8 @@ def _gml_record(rec: ET.Element) -> Camera | None:
         return None
     # gml:coordinates = "lon,lat"; gml:pos (EPSG:4326 moderno) suele ser "lat lon"
     lon, lat = (a, b) if _child_text(rec, "coordinates") else (b, a)
+    if abs(lon) > abs(lat):  # ejes invertidos (p. ej. gml:pos en orden CRS84): en Cataluña lat > lon
+        lat, lon = lon, lat
     image = web_url(_child_text(rec, "link", "urlLinkAddress"))
     cam_id = _stable_id(image, rec.get("fid"))
     if not cam_id or not image:

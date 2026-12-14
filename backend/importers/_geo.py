@@ -30,7 +30,8 @@ def utm_to_wgs84(easting: float, northing: float, zone: int = 30, north: bool = 
     eta = x / (_K0 * a_hat)
     xi_p = xi - sum(b * math.sin(2 * j * xi) * math.cosh(2 * j * eta) for j, b in enumerate(beta, 1))
     eta_p = eta - sum(b * math.cos(2 * j * xi) * math.sinh(2 * j * eta) for j, b in enumerate(beta, 1))
-    chi = math.asin(math.sin(xi_p) / math.cosh(eta_p))
+    # Acotado a [-1, 1]: el redondeo cerca de los polos puede salirse un pelo del dominio de asin
+    chi = math.asin(max(-1.0, min(1.0, math.sin(xi_p) / math.cosh(eta_p))))
     lat = chi + sum(d * math.sin(2 * j * chi) for j, d in enumerate(delta, 1))
     lon0 = math.radians((zone - 1) * 6 - 180 + 3)
     lon = lon0 + math.atan2(math.sinh(eta_p), math.cos(xi_p))
@@ -47,9 +48,10 @@ def to_float(v) -> float | None:
     if v is None:
         return None
     try:
-        return float(str(v).strip().replace(",", "."))
+        f = float(str(v).strip().replace(",", "."))
     except ValueError:
         return None
+    return f if math.isfinite(f) else None  # descarta "nan", "inf"
 
 
 def web_url(u) -> str | None:

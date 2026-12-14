@@ -71,7 +71,9 @@ def parse(kml_bytes: bytes) -> list[Camera]:
         if lon is None or lat is None:
             continue
         if looks_like_utm(lat, lon):
-            lat, lon = utm_to_wgs84(easting=lon, northing=lat, zone=30)
+            # En UTM el northing (~4,4 M en Madrid) siempre es mayor que el easting (~0,44 M)
+            northing, easting = (lat, lon) if lat > lon else (lon, lat)
+            lat, lon = utm_to_wgs84(easting=easting, northing=northing, zone=30)
 
         desc_el = _first(pm, "description")
         desc = desc_el.text if desc_el is not None and desc_el.text else ""
@@ -119,6 +121,7 @@ def fetch() -> list[Camera]:
                 cams = parse(r.content)
                 if cams:
                     return cams
+                last_err = ValueError(f"{url} respondió sin cámaras válidas")
             except Exception as e:  # noqa: BLE001
                 last_err = e
     raise RuntimeError(f"Madrid: ninguna URL devolvió cámaras ({last_err})")

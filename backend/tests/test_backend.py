@@ -232,3 +232,20 @@ def test_build_catalogue_todas_las_fuentes():
     assert {"dgt", "vigo", "meteogalicia", "euskadi", "catalunya", "madrid"} <= set(build_catalogue.SOURCES)
     from importers import run
     assert {"meteogalicia", "euskadi", "catalunya", "madrid"} <= set(run.SOURCES)
+
+
+def test_revision_gemini_t17():
+    from importers._geo import to_float
+    assert to_float("nan") is None and to_float("inf") is None and to_float("1,5") == 1.5
+    assert meteogalicia.parse({"listaCamaras": "error"}) == [] and meteogalicia.parse(42) == []
+    # Cataluña con gml:pos en orden lon lat (invertido) → se corrige por magnitud
+    xml = b"""<r xmlns:cite="c" xmlns:gml="g"><cite:cameres fid="f1">
+      <gml:pos>2.17 41.46</gml:pos><cite:link>https://x/R?sctidcam=ab1.gif</cite:link></cite:cameres></r>"""
+    c = catalunya.parse(xml)[0]
+    assert (c.lat, c.lon) == (41.46, 2.17)
+    # Madrid en UTM con el orden northing,easting
+    kml = b"""<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark>
+      <ExtendedData><Data name="Numero"><value>2</value></Data></ExtendedData>
+      <Point><coordinates>4474257.0,440298.0</coordinates></Point></Placemark></kml>"""
+    m = madrid.parse(kml)[0]
+    assert abs(m.lat - 40.4168) < 0.001 and abs(m.lon - -3.7037) < 0.001
