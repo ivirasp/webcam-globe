@@ -23,7 +23,7 @@ Uso:
   python -m scripts.discover_sources --full --sites 0          # fuerza datos.gob.es + OSM + semillas
 
 Cron en el VPS (cada noche a las 04:23, prioridad mínima, máx. 3 h):
-  23 4 * * * cd /home/ivan/webcam-globe/backend && timeout 3h nice -n 19 ionice -c3 .venv/bin/python -m scripts.discover_sources >> /home/ivan/discover.log 2>&1
+  23 4 * * * cd $HOME/webcam-globe/backend && timeout 3h nice -n 19 ionice -c3 .venv/bin/python -m scripts.discover_sources >> $HOME/discover.log 2>&1
 
 Buenas prácticas que aplica:
   - Respeta robots.txt (urllib.robotparser) de cada dominio antes de pedir nada.
@@ -548,7 +548,7 @@ class PoliteClient:
         return rp is not None and rp.can_fetch(config.USER_AGENT, url)
 
     def get(self, url: str, max_bytes: int, stream_check: bool = False, max_redirects: int = 5,
-            api: bool = False):
+            api: bool = False, timeout: float | None = None):
         """GET respetando robots y la pausa. Sigue redirecciones a mano validando cada salto (host
         público + robots.txt). Devuelve (status, headers, cuerpo) o None.
         `api=True`: para APIs públicas pensadas para uso automático (Wikidata, Overpass); no consulta
@@ -560,7 +560,8 @@ class PoliteClient:
                 return None
             self._wait()
             try:
-                with self.http.stream("GET", url) as r:
+                kw = {"timeout": timeout} if timeout else {}
+                with self.http.stream("GET", url, **kw) as r:
                     if r.is_redirect:
                         url = urljoin(url, r.headers.get("location", ""))
                         continue
@@ -818,13 +819,14 @@ def main(argv: list[str] | None = None) -> int:
     # 2) OpenStreetMap (cada 7 días)
     if not a.skip_osm and (a.full or dsites.is_due(state.get("last_osm"), WEEK)):
         log("OpenStreetMap (Overpass)…")
-        res = client.get(dsites.OVERPASS_API + "?" + urlencode({"data": dsites.OVERPASS_QUERY}), 50_000_000, api=True)
-        cams = []
+        res = client.get(dsites.OVERPASS_API + "?" + urlencode({"data": dsites.OVERPASS_QUERY}), 50_000_000,
+                         api=True, timeout=200)   # la consulta declara [timeout:180]
+        cams, osm_ok = [], False
         if res and res[0] == 200:
             try:
-                cams = dsites.parse_overpass(json.loads(res[2]))
+                cams, osm_ok = dsites.parse_overpass(json.loads(res[2])), True
             except json.JSONDecodeError:
-                log("  respuesta de Overpass no válida")
+                log("  respuesta de Overpass no válida (saturado o cortado); se reintentará")
         else:
             log(f"  Overpass no responde ({res[0] if res else 'sin respuesta'})")
         cams = [c for c in cams if normalize_url(c.url) not in known]
@@ -842,7 +844,7 @@ def main(argv: list[str] | None = None) -> int:
                                         origin="osm", entity=entity, name=c.name or None))
             if i % 20 == 0:
                 checkpoint()
-        if res and res[0] == 200:
+        if osm_ok:   # solo si se leyó bien; si no, se reintenta en la siguiente ejecución
             state["last_osm"] = started
         checkpoint()
 
@@ -869,17 +871,20 @@ def main(argv: list[str] | None = None) -> int:
         cache = dsites.load_json(sites_path, {})
         if a.refresh_sites or a.full or dsites.is_due(cache.get("fetched_at"), MONTH):
             log("Wikidata: lista de webs oficiales…")
-            sites: list = []
+            fetched: dict[str, list] = {}
+            failed: list[str] = []
             for cat in dsites.WIKIDATA_CATEGORIES:
-                res = client.get(dsites.wikidata_url(cat), 50_000_000, api=True)
+                res = client.get(dsites.wikidata_url(cat), 50_000_000, api=True, timeout=120)  # SPARQL: hasta 60 s
                 try:
-                    got = dsites.parse_wikidata(json.loads(res[2]), cat) if res and res[0] == 200 else []
-                except json.JSONDecodeError:
-                    got = []
-                log(f"  {cat}: {len(got)} webs" + ("" if got else f" (fallo: {res[0] if res else 'sin respuesta'})"))
-                sites += got
-            if sites:
-                cache = dsites.sites_to_cache(sites)
+                    if not res or res[0] != 200:
+                        raise ValueError(res[0] if res else "sin respuesta")
+                    fetched[cat] = dsites.parse_wikidata(json.loads(res[2]), cat)
+                    log(f"  {cat}: {len(fetched[cat])} webs")
+                except (ValueError, json.JSONDecodeError) as e:
+                    failed.append(cat)
+                    log(f"  {cat}: fallo ({e}); se conserva la lista anterior y se reintentará")
+            if fetched:
+                cache = dsites.merge_sites_cache(cache, fetched, failed)
                 if not a.dry_run:
                     dsites.save_json(sites_path, cache)
         sites = dsites.sites_from_cache(cache)

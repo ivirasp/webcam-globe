@@ -111,6 +111,8 @@ def parse_wikidata(payload: dict, category: str) -> list[Site]:
         if key not in out:
             out[key] = Site(url=web, name=(b.get("itemLabel") or {}).get("value") or "",
                             entity=item.rsplit("/", 1)[-1], category=category, lat=lat, lon=lon)
+        elif out[key].lat is None and lat is not None:   # otra fila de la misma web sí trae coordenadas
+            out[key].lat, out[key].lon = lat, lon
     return list(out.values())
 
 
@@ -225,12 +227,25 @@ def is_due(last_iso: str | None, every: timedelta, now: datetime | None = None) 
         return True
     try:
         return (now or _now()) - datetime.fromisoformat(last_iso) >= every
-    except ValueError:
+    except (ValueError, TypeError):   # formato raro o fecha sin zona horaria → se considera vencido
         return True
 
 
 def sites_to_cache(sites: list[Site]) -> dict:
     return {"fetched_at": _iso(_now()), "sites": [asdict(s) for s in sites]}
+
+
+def merge_sites_cache(old: dict, fetched: dict[str, list[Site]], failed: list[str]) -> dict:
+    """Actualiza la caché por categoría: las que se descargaron bien sustituyen a las antiguas; las que
+    fallaron conservan su lista anterior. `fetched_at` solo avanza si no falló ninguna, para que las
+    fallidas se reintenten en la siguiente ejecución en vez de esperar 30 días."""
+    keep = [s for s in sites_from_cache(old) if s.category not in fetched]
+    new_sites = keep + [s for cat in fetched for s in fetched[cat]]
+    cats = dict((old or {}).get("categories") or {})
+    now = _iso(_now())
+    cats.update({cat: now for cat in fetched})
+    return {"fetched_at": now if not failed else (old or {}).get("fetched_at"),
+            "categories": cats, "failed": failed, "sites": [asdict(s) for s in new_sites]}
 
 
 def sites_from_cache(data: dict) -> list[Site]:

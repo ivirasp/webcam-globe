@@ -134,3 +134,30 @@ def test_rastreo_de_punta_a_punta(tmp_path, monkeypatch):
     # Segunda ejecución: la web ya está visitada y la cámara ya está en la bandeja → nada nuevo
     assert ds.main(argv) == 0
     assert len(json.loads(out.read_text())["features"]) == 1
+
+
+# ---------- Revisión de Gemini (T24) ----------
+
+def test_is_due_fecha_sin_zona_horaria():
+    assert dsites.is_due("2026-12-10T00:00:00", timedelta(days=7))     # naive → vencido, sin TypeError
+
+
+def test_wikidata_coordenadas_de_otra_fila():
+    payload = {"results": {"bindings": [
+        {"item": {"value": "x/Q1"}, "itemLabel": {"value": "A"}, "web": {"value": "https://a.es/"}},
+        {"item": {"value": "x/Q1"}, "itemLabel": {"value": "A"}, "web": {"value": "https://a.es"},
+         "coord": {"value": "Point(-3.7 40.4)"}},
+    ]}}
+    assert dsites.parse_wikidata(payload, "municipio")[0].coords == (40.4, -3.7)
+
+
+def test_cache_de_webs_por_categoria():
+    viejo = {"fetched_at": "2026-11-01T00:00:00+00:00",
+             "sites": [{"url": "https://m.es/", "name": "M", "entity": "Q1", "category": "municipio"},
+                       {"url": "https://p.es/", "name": "P", "entity": "Q2", "category": "playa"}]}
+    nuevo = {"playa": [dsites.Site("https://p2.es/", "P2", "Q3", "playa")]}
+    c = dsites.merge_sites_cache(viejo, nuevo, failed=["municipio"])
+    assert sorted(s.name for s in dsites.sites_from_cache(c)) == ["M", "P2"]   # municipio conservado
+    assert c["fetched_at"] == "2026-11-01T00:00:00+00:00" and c["failed"] == ["municipio"]  # se reintentará
+    c2 = dsites.merge_sites_cache(c, {"municipio": [dsites.Site("https://m.es/", "M", "Q1", "municipio")]}, [])
+    assert c2["fetched_at"] != "2026-11-01T00:00:00+00:00" and c2["failed"] == []
