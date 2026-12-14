@@ -40,6 +40,11 @@ candidatos para revisión humana en `backend/data/` (no se sube al repo).
   Si la página no trae coordenadas, se usan las de la entidad en Wikidata (`confidence: medium`).
 - **OpenStreetMap** (Overpass): objetos en España con `contact:webcam`/`webcam`, con su posición exacta
   (`confidence: high`). Datos OSM: ODbL.
+- Cada candidato lleva `owner` (`oficial` si el dominio es de una administración o es la web oficial de
+  un municipio/provincia según Wikidata; si no, `privado o desconocido`) y, si es imagen, `updates`
+  (`sí` o `sin comprobar`: las URLs etiquetadas en OSM no tienen que cambiar en la espera de 8 s, porque
+  muchas cámaras de tráfico refrescan cada 5–10 min). El registro explica cada descarte (DNS, IP
+  privada, robots.txt, robots inaccesible en puerto no estándar…).
 - Plazos: datos.gob.es, OSM y semillas cada 7 días; lista de webs de Wikidata cada 30. Estado en
   `backend/data/discover_state.json`; bandeja y estado se guardan cada 20 webs (resiste el `timeout`).
 - **Páginas semilla** (`backend/scripts/seed_urls.txt`, las aportan personas o IAs) y, opcionalmente,

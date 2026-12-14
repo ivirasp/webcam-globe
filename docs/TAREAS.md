@@ -30,3 +30,4 @@ Ollama…: tareas pequeñas y cerradas), **Humano** (tú: decides, haces el merg
 | T22 | Catálogo: si una fuente falla al publicar, conservar sus cámaras del catálogo anterior (hoy se pierden hasta el día siguiente) | Claude | Gemini | hecha |
 | T23 | Reintentar desde el VPS las fuentes sin verificar de T21: València, Bizkaia, Pamplona, Bilbao, Sant Boi | Claude | Humano | pendiente |
 | T24 | Descubrimiento sin buscadores: webs oficiales de Wikidata (por tandas) + webcams de OpenStreetMap | Claude | Gemini | hecha |
+| T25 | Descubrimiento: mejoras tras la 1.ª ejecución real (reproductores, MJPEG, imágenes etiquetadas, motivos de descarte, oficial/privado, un dominio por tanda) | Claude | Gemini | en revisión |

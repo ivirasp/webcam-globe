@@ -141,10 +141,21 @@ def parse_overpass(payload: dict) -> list[OsmCam]:
     return list(out.values())
 
 
-def looks_like_media_url(url: str) -> str | None:
-    """«image», «hls» o None (página) según la URL que dio OSM."""
-    from scripts.discover_sources import MJPEG_HINT
+_IPCAMLIVE_PAGE = re.compile(r"^https?://(?:www\.)?ipcamlive\.com/([0-9a-f]{10,16})/?$", re.I)
 
+
+def player_url(url: str) -> str:
+    """Página pública de ipcamlive (`ipcamlive.com/<alias>`) → su reproductor embebible."""
+    m = _IPCAMLIVE_PAGE.match(url.strip())
+    return f"https://g0.ipcamlive.com/player/player.php?alias={m.group(1)}&autoplay=0" if m else url
+
+
+def looks_like_media_url(url: str) -> str | None:
+    """«image», «hls», «iframe» (reproductor embebible) o None (página) según la URL que dio OSM."""
+    from scripts.discover_sources import IFRAME_HOSTS, MJPEG_HINT
+
+    if IFRAME_HOSTS.search(url) and not _IPCAMLIVE_PAGE.match(url) or player_url(url) != url:
+        return "iframe"
     if re.search(r"\.m3u8(\?|$)", url, re.I):
         return "hls"
     if re.search(r"\.(jpe?g|png|gif|webp)(\?|$)", url, re.I) or MJPEG_HINT.search(url):
@@ -261,7 +272,19 @@ def sites_from_cache(data: dict) -> list[Site]:
 def pick_sites(sites: list[Site], visited: dict[str, str], n: int) -> list[Site]:
     """Las `n` webs a rastrear hoy: primero las nunca visitadas, luego las más antiguas; a igualdad,
     por prioridad de categoría (esquí, playas y puertos antes que municipios)."""
-    from scripts.discover_sources import normalize_url
+    from scripts.discover_sources import domain_of, normalize_url
 
-    return sorted(sites, key=lambda s: (visited.get(normalize_url(s.url), ""),
-                                        CATEGORY_PRIORITY.get(s.category, 99)))[:max(0, n)]
+    ordered = sorted(sites, key=lambda s: (visited.get(normalize_url(s.url), ""),
+                                           CATEGORY_PRIORITY.get(s.category, 99)))
+    out, hosts = [], set()
+    if n <= 0:
+        return out
+    for s in ordered:   # un mismo dominio una sola vez por tanda (p. ej. baqueira.es y baqueira.es/ca)
+        key = _site_key(domain_of(s.url))
+        if key in hosts:
+            continue
+        hosts.add(key)
+        out.append(s)
+        if len(out) >= max(0, n):
+            break
+    return out
