@@ -11,8 +11,13 @@ Salidas (por defecto en backend/data/, que no se sube al repo):
 
 Uso:
   python -m scripts.discover_sources --limit 10 --dry-run     # prueba rápida, no escribe nada
-  python -m scripts.discover_sources                           # ejecución completa
-  python -m scripts.discover_sources --skip-search             # solo datos.gob.es
+  python -m scripts.discover_sources                           # datos.gob.es + páginas semilla
+  python -m scripts.discover_sources --search                  # además, búsqueda web (ver nota)
+
+Páginas semilla: `scripts/seed_urls.txt` (una URL por línea; `#` = comentario) o `--urls FICHERO`.
+Nota: los buscadores bloquean las búsquedas automáticas desde IPs de centros de datos (VPS, GitHub),
+así que la búsqueda web está desactivada por defecto. Las semillas las aportan personas o IAs
+(p. ej. Gemini, tarea T07) y el script hace la parte técnica: robots.txt, cámaras, validación y coordenadas.
 
 Cron en un VPS (domingos a las 04:23):
   23 4 * * 0  cd /opt/webcam-globe/backend && .venv/bin/python -m scripts.discover_sources >> /var/log/discover.log 2>&1
@@ -29,6 +34,7 @@ import argparse
 import hashlib
 import ipaddress
 import json
+import os
 import re
 import socket
 import sys
@@ -48,7 +54,16 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 REPO_DIR = BACKEND_DIR.parent
 DEFAULT_OUT = BACKEND_DIR / "data" / "candidates.geojson"
 DEFAULT_DATASETS_OUT = BACKEND_DIR / "data" / "candidate_datasets.json"
-DEFAULT_CATALOGS = [REPO_DIR / "frontend" / "data" / "cameras.geojson"]
+# El catálogo se genera al publicar la web (no está en el repo): se lee de la web publicada.
+CATALOG_URL = os.getenv("CATALOG_URL", "https://ivirasp.github.io/webcam-globe/data/cameras.geojson")
+DEFAULT_CATALOGS = [str(REPO_DIR / "frontend" / "data" / "cameras.geojson"), CATALOG_URL]
+DEFAULT_SEEDS = Path(__file__).resolve().parent / "seed_urls.txt"
+# Fuentes que ya tienen importador: si un dataset apunta aquí, se marca como integrado.
+INTEGRATED_HINTS = [
+    "nap.dgt.es/datex2", "camaras_datex2", "datos.vigo.org/data/trafico/camaras-trafico",
+    "opendata.euskadi.eus/contenidos/ds_localizaciones/camaras_trafico", "api.euskadi.eus/traffic",
+    "gencat.cat/transit/opendata/cameres", "jsoncamaras.action", "202088-0-trafico-camaras",
+]
 
 REQUEST_DELAY = 2.5          # segundos entre peticiones HTTP
 DYNAMIC_WAIT = 8.0           # segundos entre las dos descargas de una imagen para ver si cambia
@@ -85,9 +100,14 @@ DATOS_GOB_API = "https://datos.gob.es/apidata/catalog/dataset"
 # Nota: `dataset.json?title=...` ignora el filtro y devuelve 0 resultados; por eso se usa la ruta.
 DATOS_GOB_QUERIES = [("keyword", "cámaras"), ("keyword", "webcam"), ("keyword", "videocámaras"),
                      ("title", "webcam"), ("title", "cámaras de tráfico"), ("title", "cámaras")]
+# La cámara tiene que aparecer en el TÍTULO: en las palabras clave se cuelan estadísticas del INE
+# (índices de precios de «cámaras fotográficas»…). Excepción: título de tráfico + palabra clave de cámaras.
 DATASET_RELEVANT = re.compile(r"\b(c[aá]maras?|webcams?|cctv|kamera[ks]?|c[aà]meres|videoc[aá]maras?)\b", re.I)
-DATASET_IRRELEVANT = re.compile(r"\b(huevo|egg|frigor[ií]fic|fotovoltaic|radar|multas?|sanci[oó]n|"
-                                r"lectora|lpr|ocr|matr[ií]cula|videovigilancia)\b", re.I)
+DATASET_TRAFFIC_TITLE = re.compile(r"\b(tr[aá]fico|trafikoa|tr[aà]nsit|webcams?)\b", re.I)
+DATASET_IRRELEVANT = re.compile(r"(huevo|egg|frigor[ií]fic|fotovoltaic|radar|multas?|sanci[oó]n|"
+                                r"lectora|\blpr\b|\bocr\b|matr[ií]cula|videovigilancia|seguridad|seguretat|"
+                                r"security|suports|soportes|bajas emisiones|\bzbe|\bapr\b|foto-?rojo|"
+                                r"sem[aá]foros|identificador api|api identifier|comercio|comer[cç]|cambres)", re.I)
 MACHINE_FORMATS = re.compile(r"(json|geojson|csv|xml|kml|kmz|rss|datex|api|wfs)", re.I)
 
 SNAPSHOT_HINT = re.compile(r"(webcam|cam(era|ara)?[\W_]?\d*|snapshot|current|ultima|actual|live|"
@@ -362,8 +382,10 @@ def parse_datos_gob(payload: dict) -> list[dict]:
         titles = _text_values(it.get("title"))
         title_es = next((t for t in titles if t), "")
         keywords = _text_values(it.get("keyword"))
-        haystack = " ".join(titles + keywords)
-        if not DATASET_RELEVANT.search(haystack) or DATASET_IRRELEVANT.search(" ".join(titles)):
+        title_text = " ".join(titles)
+        relevant = DATASET_RELEVANT.search(title_text) or (
+            DATASET_TRAFFIC_TITLE.search(title_text) and DATASET_RELEVANT.search(" ".join(keywords)))
+        if not relevant or DATASET_IRRELEVANT.search(title_text):
             continue
         dists = it.get("distribution") or []
         dists = dists if isinstance(dists, list) else [dists]
@@ -378,16 +400,33 @@ def parse_datos_gob(payload: dict) -> list[dict]:
                 links.append({"url": url, "format": fmt.rsplit("/", 1)[-1] or None})
         if not links:
             continue
+        integrated = any(h in d["url"].lower() for d in links for h in INTEGRATED_HINTS)
         out.append({"title": title_es, "about": it.get("_about"), "publisher": it.get("publisher"),
-                    "keywords": keywords[:15], "distributions": links})
+                    "integrated": integrated, "keywords": keywords[:15], "distributions": links})
     return out
 
 
-def known_urls_from_geojson(path: Path) -> set[str]:
-    """URLs ya conocidas (catálogo oficial o candidatos previos), normalizadas."""
+def known_urls_from_geojson(path, fetch=None, log=None) -> set[str]:
+    """URLs ya conocidas (catálogo oficial o candidatos previos), normalizadas. `path` puede ser un
+    fichero o una URL http(s) (p. ej. el catálogo publicado en GitHub Pages)."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        if str(path).startswith(("http://", "https://")):
+            if fetch is None:
+                import httpx
+
+                def fetch(u):
+                    r = httpx.get(u, timeout=20, follow_redirects=True,
+                                  headers={"User-Agent": config.USER_AGENT})
+                    r.raise_for_status()
+                    return r.text
+            data = json.loads(fetch(str(path)))
+        else:
+            data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return set()
+    except Exception as e:  # noqa: BLE001 (red caída, JSON roto…): se sigue, pero se avisa
+        if log:
+            log(f"  aviso: no se pudo leer el catálogo {path}: {e}")
         return set()
     urls = set()
     for f in data.get("features", []):
@@ -396,6 +435,20 @@ def known_urls_from_geojson(path: Path) -> set[str]:
             if isinstance(p.get(k), str):
                 urls.add(normalize_url(p[k]))
     return urls
+
+
+def read_seeds(path: Path) -> list[str]:
+    """URLs de páginas semilla: una por línea, `#` para comentarios; sin duplicados ni bloqueadas."""
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    out: list[str] = []
+    for line in lines:
+        u = line.split("#", 1)[0].strip()
+        if u and not should_skip_page(u) and u not in out:
+            out.append(u)
+    return out
 
 
 def known_urls_from_db(db_path: str) -> set[str]:
@@ -661,11 +714,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="no escribe ficheros; muestra el resultado")
     ap.add_argument("--output", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--datasets-output", type=Path, default=DEFAULT_DATASETS_OUT)
-    ap.add_argument("--catalog", type=Path, action="append", default=None,
-                    help="GeoJSON(s) del catálogo oficial para no duplicar (por defecto frontend/data/cameras.geojson)")
+    ap.add_argument("--catalog", action="append", default=None,
+                    help="GeoJSON del catálogo oficial (fichero o URL) para no duplicar; repetible. "
+                         "Por defecto: frontend/data/cameras.geojson y el publicado en GitHub Pages")
+    ap.add_argument("--urls", type=Path, default=DEFAULT_SEEDS,
+                    help="fichero de páginas semilla, una URL por línea (por defecto scripts/seed_urls.txt)")
+    ap.add_argument("--search", action="store_true",
+                    help="añade búsqueda web con ddgs (suele estar bloqueada desde VPS/centros de datos)")
     ap.add_argument("--per-query", type=int, default=15, help="resultados por consulta de búsqueda")
     ap.add_argument("--wait", type=float, default=DYNAMIC_WAIT, help="segundos entre las 2 descargas de cada imagen")
-    ap.add_argument("--skip-search", action="store_true", help="no hace búsqueda web")
+    ap.add_argument("--skip-search", action="store_true", help=argparse.SUPPRESS)  # compatibilidad
     ap.add_argument("--skip-datos", action="store_true", help="no consulta datos.gob.es")
     ap.add_argument("--no-geocode", action="store_true", help="no usa Nominatim")
     ap.add_argument("--quiet", action="store_true")
@@ -675,22 +733,30 @@ def main(argv: list[str] | None = None) -> int:
     previous = load_previous(a.output)
     known = known_urls_from_geojson(a.output) | known_urls_from_db(config.DB_PATH)
     for cat in a.catalog or DEFAULT_CATALOGS:
-        known |= known_urls_from_geojson(cat)
+        known |= known_urls_from_geojson(cat, log=client.log)
     client.log(f"URLs ya conocidas: {len(known)}")
 
     datasets: list[dict] = []
     if not a.skip_datos:
         client.log("datos.gob.es…")
-        datasets = discover_datasets(client)
-        client.log(f"  {len(datasets)} datasets relevantes")
+        datasets = sorted(discover_datasets(client), key=lambda d: d["integrated"])  # nuevos primero
+        n_int = sum(d["integrated"] for d in datasets)
+        client.log(f"  {len(datasets)} datasets relevantes: {len(datasets) - n_int} nuevos, {n_int} ya integrados")
+
+    pages = read_seeds(a.urls)
+    client.log(f"Páginas semilla: {len(pages)} ({a.urls})")
+    if a.search and not a.skip_search:
+        client.log("Búsqueda web…")
+        found = search_web(SEARCH_QUERIES, a.per_query, log=client.log)
+        if not found:
+            client.log("  0 resultados: probablemente el buscador bloquea esta IP. Usa páginas semilla.")
+        pages += [u for u in found if u not in pages]
+    if a.limit:
+        pages = pages[: a.limit]
 
     new_feats: list[dict] = []
-    if not a.skip_search:
-        client.log("Búsqueda web…")
-        pages = search_web(SEARCH_QUERIES, a.per_query, log=client.log)
-        if a.limit:
-            pages = pages[: a.limit]
-        client.log(f"  {len(pages)} páginas a inspeccionar")
+    if pages:
+        client.log(f"{len(pages)} páginas a inspeccionar")
         geocode = Geocoder(enabled=not a.no_geocode)
         for i, url in enumerate(pages, 1):
             client.log(f"[{i}/{len(pages)}] {url}")

@@ -31,9 +31,12 @@ candidatos para revisión humana en `backend/data/` (no se sube al repo).
 - **datos.gob.es** → `candidate_datasets.json`: datasets que parecen catálogos de cámaras (para crear
   importadores). Se usa `/apidata/catalog/dataset/{keyword|title}/{término}.json`, porque
   `dataset.json?title=` ignora el filtro. La búsqueda por título es ruidosa y se filtra por relevancia.
-- **Búsqueda web** (`ddgs`, motor DuckDuckGo) → `candidates.geojson`: cámaras sueltas (imagen, MJPEG,
-  HLS o iframe en directo) con `confidence` `high` (coordenadas en la página) o `medium` (geocodificadas
-  con Nominatim) y `status: pending`.
+- **Páginas semilla** (`backend/scripts/seed_urls.txt`, las aportan personas o IAs) y, opcionalmente,
+  **búsqueda web** (`--search`, `ddgs`; los buscadores la bloquean desde IPs de VPS y centros de datos)
+  → `candidates.geojson`: cámaras sueltas (imagen, MJPEG, HLS o iframe en directo) con `confidence`
+  `high` (coordenadas en la página) o `medium` (geocodificadas con Nominatim) y `status: pending`.
+- Los datasets se filtran por **título** (en las palabras clave se cuelan estadísticas del INE) y se
+  marcan como `integrated` si ya tienen importador.
 - Respeta robots.txt, pausa 2,5 s entre peticiones (1 s en Nominatim), User-Agent del proyecto y lista
   de plataformas comerciales bloqueadas. Las imágenes solo se aceptan si se actualizan (cambian entre dos
   descargas o sus cabeceras lo indican).

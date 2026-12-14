@@ -25,3 +25,4 @@ Ollama…: tareas pequeñas y cerradas), **Humano** (tú: decides, haces el merg
 | T17 | Importadores oficiales: MeteoGalicia, Euskadi, Cataluña, Madrid | Claude | Gemini | hecha |
 | T18 | Verificar T17 con los datos reales (número de cámaras e imágenes) y ajustar parsers/fixtures | Claude | Humano | pendiente |
 | T19 | Script de descubrimiento de fuentes (`scripts/discover_sources.py`) → bandeja de revisión | Claude | Gemini | hecha |
+| T20 | Descubrimiento: páginas semilla (la búsqueda web está bloqueada desde VPS), filtro de datos.gob.es por título, marca de ya integrados, catálogo desde la web publicada | Claude | Gemini | en revisión |

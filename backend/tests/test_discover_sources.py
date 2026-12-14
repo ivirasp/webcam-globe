@@ -207,3 +207,73 @@ def test_candidato_no_realojable_y_bandeja_corrupta(tmp_path):
     bad = tmp_path / "c.geojson"
     bad.write_text('{"type": "FeatureCollection"}')
     assert ds.load_previous(bad)["features"] == []
+
+
+# ---------- T20: filtro con los títulos reales de la primera ejecución en el VPS ----------
+
+REAL_TITLES = [
+    "Cámaras de Tráfico", "Cámaras de tráfico de Euskadi", "Cámaras de tráfico de las administraciones públicas de Euskadi",
+    "Euskadiko kongresu jauregiak", "Trafikoa", "National classes indices. IPRX-M (Identificador API: 67164)",
+    "National indices by subclass. IPCA (Identificador API: 67264)", "Archivos totales por categorías",
+    "Problemática regional", "Bilboko trafiko kamerak, denbora errealean", "Tráfico. Semáforos con control foto-rojo",
+    "Tráfico Calle 30. Cámaras", "Tráfico. Cámaras",
+    "Zona de Bajas Emisiones de Especial Protección (ZBEDEP) Distrito Centro. Cámaras y calles",
+    "Deaths of under one week by causes (perinatal list), sex and age. ECM (API identifier: 61452)",
+    "Tráfico: Madrid Zona de Bajas Emisiones. Cámaras", "Áreas de Prioridad Residencial APR (información histórica)",
+    "Actividades de educación no formal realizadas en los últimos 12 meses (API identifier: 27846)",
+    "Production value of high tech goods by type of product and period. (API identifier: 53421)",
+    "Coeficiente de variación por códigos de gasto (5 dígitos COICOP 2018). EPF (Identificador API: 73851)",
+    "Comercio exterior de productos de alta tecnología por tipo de productos y indicadores comercio. (Identificador API: 49230)",
+    "Errores de muestreo según actividad principal (CNAE-2009 a 1, 2, 3 y 4 dígitos). EEE:IND (Identificador API: 24749)",
+    "webcam", "Càmeres de trànsit", "Cámaras de tráfico en tiempo real", "Cámaras de tráfico",
+    "Càmeres de trànsit a les carreteres de Catalunya", "Espectro de cámaras de tráfico",
+    "Cámaras CCTV. Ayuntamiento de Pamplona / Iruñeko Udala.", "JSON de cámaras de MeteoGalicia", "Cámaras tráfico",
+    "Inventari de les càmeres de seguretat de la xarxa d'infraestructures de la ciutat de Barcelona",
+    "Tipologia dels  suports de les càmeres de  seguretat de la xarxa d'infraestructures de la ciutat de Barcelona",
+    "Cambres oficials comerç, indústria, serveis i navegació de Catalunya i del Consell General Cambres de Catalunya",
+]
+EXPECTED_KEPT = {
+    "Cámaras de Tráfico", "Cámaras de tráfico de Euskadi", "Cámaras de tráfico de las administraciones públicas de Euskadi",
+    "Trafikoa", "Bilboko trafiko kamerak, denbora errealean", "Tráfico Calle 30. Cámaras", "Tráfico. Cámaras",
+    "webcam", "Càmeres de trànsit", "Cámaras de tráfico en tiempo real", "Cámaras de tráfico",
+    "Càmeres de trànsit a les carreteres de Catalunya", "Espectro de cámaras de tráfico",
+    "Cámaras CCTV. Ayuntamiento de Pamplona / Iruñeko Udala.", "JSON de cámaras de MeteoGalicia", "Cámaras tráfico",
+}
+
+
+def test_filtro_datos_gob_con_titulos_reales():
+    items = [{"_about": f"x{i}", "title": t, "keyword": [{"_value": "cámaras", "_lang": "es"}],
+              "distribution": [{"accessURL": f"https://e.es/{i}.json", "format": {"value": "application/json"}}]}
+             for i, t in enumerate(REAL_TITLES)]
+    kept = {d["title"] for d in ds.parse_datos_gob({"result": {"items": items}})}
+    assert kept == EXPECTED_KEPT, (kept - EXPECTED_KEPT, EXPECTED_KEPT - kept)
+
+
+def test_datasets_ya_integrados():
+    def item(about, url):
+        return {"_about": about, "title": "Cámaras de tráfico",
+                "distribution": [{"accessURL": url, "format": {"value": "application/json"}}]}
+    out = {d["about"]: d["integrated"] for d in ds.parse_datos_gob({"result": {"items": [
+        item("vigo", "https://datos.vigo.org/data/trafico/camaras-trafico.geojson"),
+        item("euskadi", "https://opendata.euskadi.eus/contenidos/ds_localizaciones/camaras_trafico/opendata/camaras-trafico.geojson"),
+        item("meteo", "https://servizos.meteogalicia.gal/mgrss/observacion/jsonCamaras.action"),
+        item("bilbao", "https://www.bilbao.eus/opendata/datos/camaras-trafico.json"),
+        item("otra-vigo-like", "https://datos.otraciudad.es/data/trafico/camaras-trafico.geojson"),
+    ]}})}
+    assert out == {"vigo": True, "euskadi": True, "meteo": True, "bilbao": False, "otra-vigo-like": False}
+
+
+def test_semillas_y_catalogo_por_url(tmp_path):
+    seeds = tmp_path / "seeds.txt"
+    seeds.write_text("# comentario\nhttps://www.concello.gal/webcam  # playa\n\n"
+                     "https://www.skylinewebcams.com/x\nhttp://192.168.1.2/cam\nhttps://www.concello.gal/webcam\n")
+    assert ds.read_seeds(seeds) == ["https://www.concello.gal/webcam"]
+    assert ds.read_seeds(tmp_path / "no-existe.txt") == []
+
+    cat = {"features": [{"properties": {"image_url": "https://etraffic.dgt.es/camarasEtraffic/1.jpg"}}]}
+    known = ds.known_urls_from_geojson("https://ivirasp.github.io/x.geojson", fetch=lambda u: json.dumps(cat))
+    assert ds.normalize_url("http://etraffic.dgt.es/camarasEtraffic/1.jpg") in known
+
+    def caida(u):
+        raise OSError("sin red")
+    assert ds.known_urls_from_geojson("https://ivirasp.github.io/x.geojson", fetch=caida) == set()
