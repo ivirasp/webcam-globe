@@ -17,6 +17,9 @@ imagen o el vídeo en directo. Coste objetivo: ~0 €.
 | Cataluña (Servei Català de Trànsit) | 🟡 importador hecho, verificar imágenes | **WFS/GML** (no DATEX II), 38 cámaras | Llicència oberta d'ús d'informació – Catalunya | Sí, citando la fuente | `https://www.gencat.cat/transit/opendata/cameres.xml`. `gml:coordinates` = "lon,lat". Imagen `.gif` por **http** (`mct.gencat.cat`): comprobar que carga en una web https |
 | Ayto. Madrid (Informo) | 🟡 importador hecho, estructura sin verificar | KML (catálogo 202088-0) | CC BY 4.0 | Sí, con atribución | La URL `.csv` no responde; se usa el KML (antigua y nueva URL del portal). Imagen `https://informo.madrid.es/cameras/Camara{ID}.jpg`, refresco ~10 min |
 | MeteoGalicia | 🟡 importador hecho, estructura sin verificar | JSON (`listaCamaras`) | Aviso legal Xunta: reutilización citando la fuente | Sí, citando la fuente | `https://servizos.meteogalicia.gal/mgrss/observacion/jsonCamaras.action`. No se pudo descargar desde el entorno de desarrollo |
+| Málaga (Ayuntamiento, tráfico) | 🟡 importador hecho (145 cámaras) | GeoJSON (WGS84) | CC BY 4.0 | Sí, con atribución | El `.gml` del catálogo falla en el servidor; se usa el `.geojson` del mismo recurso. Imagen JPEG directa (`URLIMAGEN`) |
+| Vitoria-Gasteiz (Ayuntamiento, tráfico) | 🟡 importador hecho (40 cámaras), licencia por confirmar | GeoJSON (WGS84) | CC BY 4.0 (según portal; sin confirmar en datos.gob.es) | Sí, con atribución | Imagen JPEG directa; nombre bilingüe `es#eu` (se usa el castellano) |
+| Madrid Calle 30 (M-30) | 🟡 importador hecho (37 cámaras) | XML (`mc30.es/xml-data/camaras.xml`) | CC BY 4.0 (publicado en datos.madrid.es) | Sí, con atribución | Algunas imágenes son un placeholder de ~1,7 KB cuando la cámara no emite |
 | AEMET, estaciones de esquí, puertos | ⬜ por investigar | | | | Gemini documenta cada una en `docs/fuentes/` |
 
 ### Almacenamiento
