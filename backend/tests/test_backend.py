@@ -72,6 +72,21 @@ def test_vigo_parse_skips_invalid():
     ]}) == []
 
 
+def test_vigo_parse_robusto():
+    assert vigo.parse({"features": None}) == []
+    pt = {"type": "Point", "coordinates": [-8.7, 42.2]}
+    cams = vigo.parse({"features": [
+        None, "texto", 5,
+        {"geometry": pt, "properties": {"id": 0, "nombre": "cero", "url": "http://x.org/a.jpg"}},
+        {"geometry": pt, "properties": {"id": "1", "nombre": "na", "url": "N/A"}},
+        {"geometry": pt, "properties": {"id": "2", "nombre": "rel", "url": "/rel/a.jpg"}},
+        {"geometry": pt, "properties": {"id": "3", "nombre": "ftp", "url": "ftp://x/a.jpg"}},
+    ]})
+    assert [c.id for c in cams] == ["vigo:0", "vigo:1", "vigo:2", "vigo:3"]
+    assert cams[0].image_url == "https://x.org/a.jpg"
+    assert all(c.image_url is None for c in cams[1:])
+
+
 def test_windy_parse():
     cams = windy.parse({"webcams": [
         {"webcamId": 123, "title": "Lago", "location": {"latitude": 45.5, "longitude": 10.5}},

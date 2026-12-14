@@ -19,9 +19,11 @@ def _https(url: str) -> str:
 
 def parse(data: dict) -> list[Camera]:
     cams: list[Camera] = []
-    for f in data.get("features", []):
+    for f in (data.get("features") or []):
+        if not isinstance(f, dict):
+            continue
         p = f.get("properties") or {}
-        cam_id = str(p.get("id") or "").strip()
+        cam_id = str(p["id"]).strip() if p.get("id") is not None else ""
         coords = (f.get("geometry") or {}).get("coordinates")
         try:
             lon, lat = float(coords[0]), float(coords[1])
@@ -32,7 +34,9 @@ def parse(data: dict) -> list[Camera]:
                 continue
         if not cam_id:
             continue
-        image = (p.get("url") or "").strip() or None
+        image = str(p.get("url") or "").strip()
+        if not image.lower().startswith(("http://", "https://")):
+            image = None  # esquema no web (p. ej. "N/A" o ruta relativa)
         cams.append(Camera(
             id=f"vigo:{cam_id}", name=(p.get("nombre") or "").strip() or f"Cámara Vigo {cam_id}",
             lat=lat, lon=lon, source="vigo",
