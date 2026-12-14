@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture sintética con la estructura del feed DATEX II v3.6 de la DGT (no son datos reales completos) -->
+<d2:payload xmlns:d2="http://levelC/schema/3/d2Payload" xmlns:ns2="http://levelC/schema/3/roadTrafficData"
+  xmlns:fse="http://levelC/schema/3/facilities" xmlns:loc="http://levelC/schema/3/locationReferencing"
+  xmlns:lse="http://levelC/schema/3/locationExtension" xmlns:com="http://levelC/schema/3/common"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="ns2:DevicePublication" lang="es">
+  <ns2:device id="176130" version="2" xsi:type="fse:ExtendedDevice">
+    <ns2:typeOfDevice>camera</ns2:typeOfDevice>
+    <ns2:lastUpdateOfDeviceInformation>2025-10-28T14:19:42.000+01:00</ns2:lastUpdateOfDeviceInformation>
+    <ns2:pointLocation>
+      <loc:pointByCoordinates><loc:pointCoordinates>
+        <loc:latitude>42.2624</loc:latitude><loc:longitude>-3.9403</loc:longitude>
+      </loc:pointCoordinates></loc:pointByCoordinates>
+      <lse:roadName>A-62</lse:roadName>
+      <lse:destination>BURGOS</lse:destination>
+      <lse:kilometerPoint>25.3</lse:kilometerPoint>
+      <lse:province>BURGOS</lse:province>
+    </ns2:pointLocation>
+    <fse:deviceUrl>https://etraffic.dgt.es/camarasEtraffic/176130.jpg</fse:deviceUrl>
+  </ns2:device>
+  <ns2:device id="176131" version="2" xsi:type="fse:ExtendedDevice">
+    <ns2:typeOfDevice>camera</ns2:typeOfDevice>
+    <ns2:pointLocation>
+      <loc:pointByCoordinates><loc:pointCoordinates>
+        <loc:latitude>42.2272</loc:latitude><loc:longitude>-3.9953</loc:longitude>
+      </loc:pointCoordinates></loc:pointByCoordinates>
+      <lse:kilometerPoint>31.2</lse:kilometerPoint>
+    </ns2:pointLocation>
+  </ns2:device>
+  <ns2:device id="999" xsi:type="fse:ExtendedDevice">
+    <ns2:typeOfDevice>variableMessageSign</ns2:typeOfDevice>
+    <loc:latitude>40</loc:latitude><loc:longitude>-3</loc:longitude>
+  </ns2:device>
+  <ns2:device id="1000" xsi:type="fse:ExtendedDevice">
+    <ns2:typeOfDevice>camera</ns2:typeOfDevice>
+    <loc:latitude>no-numero</loc:latitude><loc:longitude>-3</loc:longitude>
+  </ns2:device>
+</d2:payload>

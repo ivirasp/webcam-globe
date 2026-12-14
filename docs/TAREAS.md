@@ -1,0 +1,22 @@
+# Tablero de tareas
+
+Estados: `pendiente` · `en curso` · `en revisión` · `hecha`
+Asignación: **Claude** (implementa), **Gemini** (revisa e investiga), **Gratuita** (DeepSeek, Qwen, Copilot,
+Ollama…: tareas pequeñas y cerradas), **Humano** (tú: decides, haces el merge y gestionas cuentas y claves).
+
+| ID | Tarea | Quién | Revisa | Estado |
+|---|---|---|---|---|
+| T01 | Esqueleto del repo, docs de coordinación, CI | Claude | Humano | hecha |
+| T02 | BD SQLite + R*Tree, API bbox | Claude | Gemini | hecha |
+| T03 | Importador DGT DATEX II v3.6 | Claude | Gemini | hecha (probar con el feed real) |
+| T04 | Worker de miniaturas + lazy polling + subida a R2 | Claude | Gemini | hecha (probar con R2 real) |
+| T05 | Globo, clusters, puntos, miniaturas por bbox, panel, hash | Claude | Gemini | hecha |
+| T06 | Ejecutar el importador DGT contra el feed real y corregir el parser si hace falta | Claude | Humano | pendiente |
+| T07 | Investigar fuentes: MeteoGalicia, AEMET, Ayto. Madrid, Calle 30, estaciones de esquí, Puertos del Estado → `docs/fuentes/*.md` | Gemini | Humano | pendiente |
+| T08 | Importador Windy completo (paginación, categorías, URLs de imagen bajo demanda) | Claude | Gemini | pendiente |
+| T09 | Tests para `importers/windy.py` con una respuesta de ejemplo | Gratuita | Claude | pendiente |
+| T10 | Iconos de la PWA (192 y 512 px) y favicon | Gemini (imagen) | Humano | pendiente |
+| T11 | Accesibilidad del panel (foco, Escape, aria) | Gratuita | Gemini | pendiente |
+| T12 | Despliegue: GitHub Pages (frontend) + VPS o túnel (backend), cuenta R2 | Humano + Claude | Gemini | pendiente |
+| T13 | Auditoría completa antes de publicar (seguridad, licencias, rendimiento) | Gemini | Humano | pendiente |
+| T14 | Importadores de las fuentes que salgan de T07 | Claude / Gratuita | Gemini | pendiente |

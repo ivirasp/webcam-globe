@@ -1,0 +1,54 @@
+# Especificación — Globo de webcams
+
+## Objetivo
+Una web (PWA) con un globo 3D donde se ven webcams públicas de todo el mundo: agrupadas cuando el zoom
+está lejos, como puntos a media distancia y como miniaturas actualizadas de cerca. Al hacer clic se abre la
+imagen o el vídeo en directo. Coste objetivo: ~0 €.
+
+## 1. Catálogo de cámaras
+
+### Fuentes
+| Fuente | Estado | Formato | Licencia | ¿Re-alojar miniaturas? | Notas |
+|---|---|---|---|---|---|
+| DGT (España, sin País Vasco ni Cataluña) | ✅ importador hecho | DATEX II v3.6 XML | CC BY (citar a la DGT) | Sí, con atribución | `https://nap.dgt.es/datex2/v3/dgt/DevicePublication/camaras_datex2_v36.xml`. El feed antiguo `infocar.dgt.es/.../CCTVSiteTablePublication` está obsoleto. Imagen: `https://etraffic.dgt.es/camarasEtraffic/<id>.jpg` |
+| Windy Webcams API v3 | 🟡 esqueleto | JSON + clave en cabecera `X-WINDY-API-KEY` | Términos de Windy, hay que enlazar a Windy | **No**: en el plan gratuito las URLs de imagen caducan a los 10 min | Pedir las URLs al cargar la vista y mostrarlas directamente, sin caché propia |
+| Ayto. Madrid / Calle 30 | ⬜ por investigar | NAP DGT | | | |
+| MeteoGalicia, AEMET, estaciones de esquí, puertos | ⬜ por investigar | | | | Gemini documenta cada una en `docs/fuentes/` |
+
+### Almacenamiento
+- **MVP:** SQLite con índice espacial **R*Tree**, que viene incluido en SQLite y no necesita SpatiaLite.
+  Responde de sobra a consultas por bbox con decenas de miles de cámaras.
+- **Si se pasa de ~200k cámaras o hace falta concurrencia de escritura:** migrar a PostgreSQL + PostGIS.
+  La capa `app/db.py` aísla las consultas para que la migración sea local.
+
+## 2. Worker de miniaturas
+- Descarga el snapshot, lo recorta y redimensiona a **320×180 WebP** y lo guarda en `thumbs/<id>.webp`.
+- **Almacenamiento:** disco local (desarrollo) o **Cloudflare R2** (producción, compatible con S3, vía boto3).
+- **Lazy polling:** el frontend envía `POST /api/heartbeat` con su bbox cada 60 s cuando el zoom es ≥ 9. El worker
+  solo refresca las cámaras con `rehost=1` que caen en regiones activas en los últimos `ACTIVE_REGION_TTL`
+  segundos y cuya miniatura tiene más de `THUMB_MAX_AGE` segundos.
+- Respetuoso con el origen: concurrencia limitada, timeout corto, User-Agent identificable y backoff si falla.
+
+## 3. Frontend
+- MapLibre GL JS 5, globo con `map.setProjection({type:'globe'})` dentro de `style.load`.
+- Capa base: ESRI World Imagery (ráster, requiere atribución "Esri, Maxar, Earthstar Geographics…"). Revisar
+  los términos de Esri antes de un uso con mucho tráfico; la alternativa es EOX Sentinel-2 cloudless.
+- Niveles de zoom:
+  - `< 6`: clusters nativos con contador (`cluster: true` en la fuente GeoJSON).
+  - `6–10`: puntos individuales.
+  - `≥ 11`: `GET /api/cameras?bbox=` y miniaturas como marcadores HTML (máx. 150 en pantalla).
+- Panel lateral al hacer clic: imagen grande que se refresca cada 10 s, o un iframe o HLS si hay stream.
+  Muestra la fuente, la atribución, la hora de actualización, la altitud y un botón de compartir.
+- URL compartible: `#zoom/lat/lon` (opción `hash` de MapLibre) y `?cam=<id>` para abrir una cámara directamente.
+- PWA: `manifest.webmanifest` y un service worker que cachea la interfaz (no las imágenes de las cámaras).
+- **Modo sin backend:** si la API no responde, carga `frontend/data/sample.geojson` para poder publicar una
+  demo en GitHub Pages desde el primer día.
+
+## 4. Despliegue
+- Frontend: GitHub Pages o Cloudflare Pages (carpeta `frontend/`).
+- Backend, worker y BD: VPS pequeño o servidor propio detrás de un Cloudflare Tunnel. Cron:
+  importadores cada 24 h y worker en bucle.
+- Variables: ver `.env.example`.
+
+## Fuera de alcance (por ahora)
+Cuentas de usuario, favoritos y timelapses.

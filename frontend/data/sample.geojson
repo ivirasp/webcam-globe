@@ -1,0 +1,27 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-3.9403, 42.2624] },
+      "properties": {
+        "id": "dgt:176130", "name": "A-62 km 25.3 → Burgos", "source": "dgt",
+        "image_url": "https://etraffic.dgt.es/camarasEtraffic/176130.jpg", "stream_url": null, "rehost": true,
+        "altitude": null, "thumb_url": null, "thumb_updated_at": null,
+        "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+        "extra": { "province": "Burgos", "source_url": "https://nap.dgt.es/" }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-3.9953, 42.2272] },
+      "properties": {
+        "id": "dgt:176131", "name": "A-62 km 31.2 → Portugal", "source": "dgt",
+        "image_url": "https://etraffic.dgt.es/camarasEtraffic/176131.jpg", "stream_url": null, "rehost": true,
+        "altitude": null, "thumb_url": null, "thumb_updated_at": null,
+        "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+        "extra": { "province": "Burgos", "source_url": "https://nap.dgt.es/" }
+      }
+    }
+  ]
+}

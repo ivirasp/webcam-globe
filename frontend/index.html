@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <title>Globo de webcams</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div id="status" class="badge" hidden></div>
+
+  <aside id="panel" aria-hidden="true" aria-labelledby="panel-title" role="dialog">
+    <header>
+      <h2 id="panel-title"></h2>
+      <button id="panel-close" aria-label="Cerrar">✕</button>
+    </header>
+    <div id="panel-media"></div>
+    <dl id="panel-info"></dl>
+    <div class="panel-actions">
+      <button id="panel-share">Compartir esta vista</button>
+      <a id="panel-source" target="_blank" rel="noopener">Fuente oficial ↗</a>
+    </div>
+    <p id="panel-attribution" class="attribution"></p>
+  </aside>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
