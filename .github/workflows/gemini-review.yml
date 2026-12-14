@@ -1,0 +1,47 @@
+# Agente Gemini en GitHub: revisa automáticamente cada PR siguiendo docs/prompts/revision.md
+# y deja la revisión como comentario. También se lanza escribiendo "@gemini /review" en un PR.
+# Secreto necesario: GEMINI_API_KEY (gratis en https://aistudio.google.com/apikey).
+name: Gemini (revisor)
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+  issue_comment:
+    types: [created]
+
+jobs:
+  review:
+    if: |
+      (github.event_name == 'pull_request' && !github.event.pull_request.draft) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+       contains(github.event.comment.body, '@gemini /review') &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install -g @google/gemini-cli
+      - name: Revisar el diff
+        run: |
+          gh pr diff "$PR" > /tmp/pr.diff
+          {
+            cat docs/prompts/revision.md
+            echo
+            echo "## AGENTS.md"; cat AGENTS.md
+            echo
+            echo "## Diff del PR #$PR"; cat /tmp/pr.diff
+          } > /tmp/prompt.md
+          gemini -p "$(cat /tmp/prompt.md)" > /tmp/review.md
+      - name: Publicar comentario
+        run: |
+          { echo "### 🔎 Revisión de Gemini"; echo; cat /tmp/review.md;
+            echo; echo "_Para que Claude aplique los cambios, comenta: \`@claude aplica la revisión de Gemini\`_"; } > /tmp/body.md
+          gh pr comment "$PR" --body-file /tmp/body.md
