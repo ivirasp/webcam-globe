@@ -9,18 +9,21 @@ Salidas (por defecto en backend/data/, que no se sube al repo):
   - candidate_datasets.json   Datasets de datos.gob.es que parecen catálogos de cámaras (sin coordenadas
                               por cámara: sirven para decidir qué importadores crear).
 
+Fuentes (sin buscadores, que bloquean las IPs de servidores):
+  - datos.gob.es → catálogos de cámaras (cada 7 días).
+  - OpenStreetMap → objetos con `contact:webcam`/`webcam`, con su posición exacta (cada 7 días).
+  - Wikidata → webs oficiales de estaciones de esquí, playas, puertos, provincias/CCAA y municipios;
+    se rastrean POR TANDAS (`--sites`, 300 por defecto): portada → enlaces «webcam», «en directo»… →
+    páginas de cámaras. El estado (`data/discover_state.json`) recuerda por dónde va.
+  - Páginas semilla (`scripts/seed_urls.txt`) y, opcional, búsqueda web (`--search`).
+
 Uso:
-  python -m scripts.discover_sources --limit 10 --dry-run     # prueba rápida, no escribe nada
-  python -m scripts.discover_sources                           # datos.gob.es + páginas semilla
-  python -m scripts.discover_sources --search                  # además, búsqueda web (ver nota)
+  python -m scripts.discover_sources --sites 5 --dry-run       # prueba rápida, no escribe nada
+  python -m scripts.discover_sources                           # una tanda normal (≈1 h)
+  python -m scripts.discover_sources --full --sites 0          # fuerza datos.gob.es + OSM + semillas
 
-Páginas semilla: `scripts/seed_urls.txt` (una URL por línea; `#` = comentario) o `--urls FICHERO`.
-Nota: los buscadores bloquean las búsquedas automáticas desde IPs de centros de datos (VPS, GitHub),
-así que la búsqueda web está desactivada por defecto. Las semillas las aportan personas o IAs
-(p. ej. Gemini, tarea T07) y el script hace la parte técnica: robots.txt, cámaras, validación y coordenadas.
-
-Cron en un VPS (domingos a las 04:23):
-  23 4 * * 0  cd /opt/webcam-globe/backend && .venv/bin/python -m scripts.discover_sources >> /var/log/discover.log 2>&1
+Cron en el VPS (cada noche a las 04:23, prioridad mínima, máx. 3 h):
+  23 4 * * * cd /home/ivan/webcam-globe/backend && timeout 3h nice -n 19 ionice -c3 .venv/bin/python -m scripts.discover_sources >> /home/ivan/discover.log 2>&1
 
 Buenas prácticas que aplica:
   - Respeta robots.txt (urllib.robotparser) de cada dominio antes de pedir nada.
@@ -58,6 +61,7 @@ DEFAULT_DATASETS_OUT = BACKEND_DIR / "data" / "candidate_datasets.json"
 CATALOG_URL = os.getenv("CATALOG_URL", "https://ivirasp.github.io/webcam-globe/data/cameras.geojson")
 DEFAULT_CATALOGS = [str(REPO_DIR / "frontend" / "data" / "cameras.geojson"), CATALOG_URL]
 DEFAULT_SEEDS = Path(__file__).resolve().parent / "seed_urls.txt"
+DEFAULT_STATE = BACKEND_DIR / "data" / "discover_state.json"
 # Fuentes que ya tienen importador: si un dataset apunta aquí, se marca como integrado.
 INTEGRATED_HINTS = [
     "nap.dgt.es/datex2", "camaras_datex2", "datos.vigo.org/data/trafico/camaras-trafico",
@@ -329,7 +333,8 @@ def candidate_id(media_url: str) -> str:
 
 
 def build_feature(media: Media, source_url: str, lat: float, lon: float, confidence: str,
-                  name: str | None, now: str | None = None) -> dict:
+                  name: str | None, now: str | None = None, origin: str = "seed",
+                  entity: str | None = None) -> dict:
     """Feature GeoJSON para la bandeja de revisión. Lleva también `image_url`/`stream_url` para que el
     frontend la pueda pintar tal cual (ver contrato `Camera` en AGENTS.md)."""
     name = (media.title or name or domain_of(source_url)).strip()[:120]
@@ -349,6 +354,8 @@ def build_feature(media: Media, source_url: str, lat: float, lon: float, confide
             "discovered_at": now or datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "image_url": media.url if is_image else None,
             "stream_url": None if is_image else media.url,
+            "origin": origin,      # seed | search | wikidata | osm
+            "entity": entity,      # p. ej. «wikidata:Q15682 · Cádiz» u «osm:node/123»
             "rehost": False,       # regla 6 de AGENTS.md: sin licencia verificada no se re-aloja
             "status": "pending",   # la persona revisora lo cambia a approved / rejected
         },
@@ -540,11 +547,15 @@ class PoliteClient:
         rp = self._robots[base]
         return rp is not None and rp.can_fetch(config.USER_AGENT, url)
 
-    def get(self, url: str, max_bytes: int, stream_check: bool = False, max_redirects: int = 5):
+    def get(self, url: str, max_bytes: int, stream_check: bool = False, max_redirects: int = 5,
+            api: bool = False):
         """GET respetando robots y la pausa. Sigue redirecciones a mano validando cada salto (host
-        público + robots.txt). Devuelve (status, headers, cuerpo) o None."""
+        público + robots.txt). Devuelve (status, headers, cuerpo) o None.
+        `api=True`: para APIs públicas pensadas para uso automático (Wikidata, Overpass); no consulta
+        robots.txt (es para rastreadores de páginas), pero sí exige host público y respeta la pausa."""
         for _ in range(max_redirects + 1):
-            if not self.allowed(url):
+            ok = is_public_host(url) if api else self.allowed(url)
+            if not ok:
                 self.log(f"  no permitido (robots.txt o host no público): {url}")
                 return None
             self._wait()
@@ -674,31 +685,49 @@ class Geocoder:
 # Orquestación
 # ---------------------------------------------------------------------------
 
-def inspect_page(client: PoliteClient, url: str, known: set[str], geocode: Geocoder, wait: float) -> list[dict]:
+def fetch_html(client: PoliteClient, url: str) -> str | None:
     res = client.get(url, MAX_PAGE_BYTES)
     if not res or res[0] != 200:
-        return []
+        return None
     ctype = {k.lower(): v for k, v in res[1].items()}.get("content-type", "")
-    if "html" not in ctype:
-        return []
-    html = res[2].decode("utf-8", errors="replace")
+    return res[2].decode("utf-8", errors="replace") if "html" in ctype else None
+
+
+def inspect_html(client: PoliteClient, url: str, html: str, known: set[str], geocode: Geocoder, wait: float,
+                 fallback: tuple[float, float] | None = None, force: tuple[float, float] | None = None,
+                 origin: str = "seed", entity: str | None = None, name: str | None = None) -> list[dict]:
+    """Busca cámaras en un HTML ya descargado. Coordenadas, por orden:
+    `force` (posición exacta conocida, p. ej. OSM) → la página → `fallback` (p. ej. el municipio en
+    Wikidata) → geocodificar el título con Nominatim."""
     media = [m for m in extract_media(html, url) if normalize_url(m.url) not in known]
     if not media:
         return []
-    coords, confidence = extract_coords(html), "high"
-    place = extract_place_name(html)
-    if not coords:
-        coords, confidence = geocode(place) if place else None, "medium"
+    place = extract_place_name(html) or name
+    if force:
+        coords, confidence = force, "high"
+    else:
+        coords, confidence = extract_coords(html), "high"
+        if not coords and fallback:
+            coords, confidence = fallback, "medium"
+        if not coords:
+            coords, confidence = geocode(place) if place else None, "medium"
     if not coords:
         client.log(f"  sin coordenadas: {url}")
         return []
     feats = []
     for m in media[:5]:   # tope por página: evita galerías enteras
         if check_media(client, m, wait):
-            feats.append(build_feature(m, url, coords[0], coords[1], confidence, place))
+            feats.append(build_feature(m, url, coords[0], coords[1], confidence, place or name,
+                                       origin=origin, entity=entity))
             known.add(normalize_url(m.url))
             client.log(f"  ✓ {m.media_type}: {m.url}")
     return feats
+
+
+def inspect_page(client: PoliteClient, url: str, known: set[str], geocode: Geocoder, wait: float,
+                 **kw) -> list[dict]:
+    html = fetch_html(client, url)
+    return inspect_html(client, url, html, known, geocode, wait, **kw) if html else []
 
 
 def load_previous(path: Path) -> dict:
@@ -712,11 +741,21 @@ def load_previous(path: Path) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from datetime import timedelta
+
+    from scripts import discover_sites as dsites
+
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--limit", type=int, default=0, help="máximo de páginas web a inspeccionar (0 = sin límite)")
-    ap.add_argument("--dry-run", action="store_true", help="no escribe ficheros; muestra el resultado")
+    ap.add_argument("--sites", type=int, default=300,
+                    help="webs oficiales (Wikidata) a rastrear en esta ejecución (0 = ninguna). Por defecto 300")
+    ap.add_argument("--limit", type=int, default=0, help="máximo de páginas semilla/búsqueda a inspeccionar")
+    ap.add_argument("--dry-run", action="store_true", help="no escribe ficheros ni estado; muestra el resultado")
+    ap.add_argument("--full", action="store_true",
+                    help="ignora los plazos (datos.gob.es, OSM y semillas cada 7 días; lista de webs cada 30)")
+    ap.add_argument("--refresh-sites", action="store_true", help="vuelve a pedir la lista de webs a Wikidata")
     ap.add_argument("--output", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--datasets-output", type=Path, default=DEFAULT_DATASETS_OUT)
+    ap.add_argument("--state", type=Path, default=DEFAULT_STATE, help="fichero de estado del rastreo")
     ap.add_argument("--catalog", action="append", default=None,
                     help="GeoJSON del catálogo oficial (fichero o URL) para no duplicar; repetible. "
                          "Por defecto: frontend/data/cameras.geojson y el publicado en GitHub Pages")
@@ -728,60 +767,151 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--wait", type=float, default=DYNAMIC_WAIT, help="segundos entre las 2 descargas de cada imagen")
     ap.add_argument("--skip-search", action="store_true", help=argparse.SUPPRESS)  # compatibilidad
     ap.add_argument("--skip-datos", action="store_true", help="no consulta datos.gob.es")
+    ap.add_argument("--skip-osm", action="store_true", help="no consulta OpenStreetMap")
+    ap.add_argument("--skip-wikidata", action="store_true", help="no rastrea webs oficiales de Wikidata")
     ap.add_argument("--no-geocode", action="store_true", help="no usa Nominatim")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args(argv)
 
+    WEEK, MONTH = timedelta(days=7), timedelta(days=30)
     client = PoliteClient(verbose=not a.quiet)
+    log = client.log
+    started = datetime.now(timezone.utc).isoformat(timespec="seconds")
     previous = load_previous(a.output)
+    state = dsites.load_json(a.state, {})
+    visited: dict[str, str] = state.setdefault("visited", {})
     known = known_urls_from_geojson(a.output) | known_urls_from_db(config.DB_PATH)
     for cat in a.catalog or DEFAULT_CATALOGS:
-        known |= known_urls_from_geojson(cat, log=client.log)
-    client.log(f"URLs ya conocidas: {len(known)}")
+        known |= known_urls_from_geojson(cat, log=log)
+    log(f"URLs ya conocidas: {len(known)}")
 
-    datasets: list[dict] = []
-    if not a.skip_datos:
-        client.log("datos.gob.es…")
+    new_feats: list[dict] = []
+    stats: dict[str, int] = {}
+    geocode = Geocoder(enabled=not a.no_geocode)
+
+    def checkpoint(final: bool = False):
+        """Guarda bandeja y estado (también a mitad: si `timeout` corta el proceso, no se pierde nada)."""
+        if a.dry_run:
+            return
+        merged = {"type": "FeatureCollection", "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                  "features": previous["features"] + new_feats}
+        dsites.save_json(a.output, merged)
+        dsites.save_json(a.state, state)
+        if final:
+            log(f"Guardado: {a.output} ({len(merged['features'])} en la bandeja) y {a.state}")
+
+    def add(origin: str, feats: list[dict]):
+        new_feats.extend(feats)
+        stats[origin] = stats.get(origin, 0) + len(feats)
+
+    # 1) datos.gob.es (cada 7 días)
+    datasets: list[dict] | None = None
+    if not a.skip_datos and (a.full or dsites.is_due(state.get("last_datasets"), WEEK)):
+        log("datos.gob.es…")
         datasets = sorted(discover_datasets(client), key=lambda d: d["integrated"])  # nuevos primero
         n_int = sum(d["integrated"] for d in datasets)
-        client.log(f"  {len(datasets)} datasets relevantes: {len(datasets) - n_int} nuevos, {n_int} ya integrados")
+        log(f"  {len(datasets)} datasets relevantes: {len(datasets) - n_int} nuevos, {n_int} ya integrados")
+        state["last_datasets"] = started
+    elif not a.skip_datos:
+        log("datos.gob.es: revisado hace menos de 7 días, se salta (usa --full para forzar)")
 
-    pages = read_seeds(a.urls)
-    client.log(f"Páginas semilla: {len(pages)} ({a.urls})")
+    # 2) OpenStreetMap (cada 7 días)
+    if not a.skip_osm and (a.full or dsites.is_due(state.get("last_osm"), WEEK)):
+        log("OpenStreetMap (Overpass)…")
+        res = client.get(dsites.OVERPASS_API + "?" + urlencode({"data": dsites.OVERPASS_QUERY}), 50_000_000, api=True)
+        cams = []
+        if res and res[0] == 200:
+            try:
+                cams = dsites.parse_overpass(json.loads(res[2]))
+            except json.JSONDecodeError:
+                log("  respuesta de Overpass no válida")
+        else:
+            log(f"  Overpass no responde ({res[0] if res else 'sin respuesta'})")
+        cams = [c for c in cams if normalize_url(c.url) not in known]
+        log(f"  {len(cams)} webcams etiquetadas en OSM que no conocemos")
+        for i, c in enumerate(cams, 1):
+            log(f"[osm {i}/{len(cams)}] {c.url}")
+            entity, kind = f"osm:{c.osm_id}" + (f" · {c.name}" if c.name else ""), dsites.looks_like_media_url(c.url)
+            if kind:
+                m = Media(c.url, kind, None, c.name or None)
+                if check_media(client, m, a.wait):
+                    add("osm", [build_feature(m, c.url, c.lat, c.lon, "high", c.name, origin="osm", entity=entity)])
+                    known.add(normalize_url(c.url))
+            else:
+                add("osm", inspect_page(client, c.url, known, geocode, a.wait, force=(c.lat, c.lon),
+                                        origin="osm", entity=entity, name=c.name or None))
+            if i % 20 == 0:
+                checkpoint()
+        if res and res[0] == 200:
+            state["last_osm"] = started
+        checkpoint()
+
+    # 3) Páginas semilla y búsqueda web opcional (cada semilla, como mucho cada 7 días)
+    pages = [u for u in read_seeds(a.urls)
+             if a.full or dsites.is_due(visited.get(normalize_url(u)), WEEK)]
+    log(f"Páginas semilla pendientes: {len(pages)} ({a.urls})")
     if a.search and not a.skip_search:
-        client.log("Búsqueda web…")
-        found = search_web(SEARCH_QUERIES, a.per_query, log=client.log)
+        log("Búsqueda web…")
+        found = search_web(SEARCH_QUERIES, a.per_query, log=log)
         if not found:
-            client.log("  0 resultados: probablemente el buscador bloquea esta IP. Usa páginas semilla.")
+            log("  0 resultados: probablemente el buscador bloquea esta IP.")
         pages += [u for u in found if u not in pages]
     if a.limit:
         pages = pages[: a.limit]
+    for i, url in enumerate(pages, 1):
+        log(f"[semilla {i}/{len(pages)}] {url}")
+        add("seed", inspect_page(client, url, known, geocode, a.wait))
+        visited[normalize_url(url)] = started
 
-    new_feats: list[dict] = []
-    if pages:
-        client.log(f"{len(pages)} páginas a inspeccionar")
-        geocode = Geocoder(enabled=not a.no_geocode)
-        for i, url in enumerate(pages, 1):
-            client.log(f"[{i}/{len(pages)}] {url}")
-            new_feats += inspect_page(client, url, known, geocode, a.wait)
+    # 4) Webs oficiales de Wikidata, por tandas
+    if not a.skip_wikidata and a.sites > 0:
+        sites_path = a.state.with_name("sites_cache.json")
+        cache = dsites.load_json(sites_path, {})
+        if a.refresh_sites or a.full or dsites.is_due(cache.get("fetched_at"), MONTH):
+            log("Wikidata: lista de webs oficiales…")
+            sites: list = []
+            for cat in dsites.WIKIDATA_CATEGORIES:
+                res = client.get(dsites.wikidata_url(cat), 50_000_000, api=True)
+                try:
+                    got = dsites.parse_wikidata(json.loads(res[2]), cat) if res and res[0] == 200 else []
+                except json.JSONDecodeError:
+                    got = []
+                log(f"  {cat}: {len(got)} webs" + ("" if got else f" (fallo: {res[0] if res else 'sin respuesta'})"))
+                sites += got
+            if sites:
+                cache = dsites.sites_to_cache(sites)
+                if not a.dry_run:
+                    dsites.save_json(sites_path, cache)
+        sites = dsites.sites_from_cache(cache)
+        todo = dsites.pick_sites(sites, visited, a.sites)
+        n_seen = sum(1 for s_ in sites if normalize_url(s_.url) in visited)
+        log(f"Webs oficiales: {len(sites)} en total, {n_seen} ya visitadas alguna vez; hoy {len(todo)}")
+        for i, site in enumerate(todo, 1):
+            log(f"[web {i}/{len(todo)}] {site.category} · {site.name} · {site.url}")
+            kw = dict(fallback=site.coords, origin="wikidata", entity=f"wikidata:{site.entity} · {site.name}",
+                      name=site.name)
+            html = fetch_html(client, site.url)
+            if html:
+                add("wikidata", inspect_html(client, site.url, html, known, geocode, a.wait, **kw))
+                for link in dsites.find_webcam_links(html, site.url):
+                    log(f"    → {link}")
+                    add("wikidata", inspect_page(client, link, known, geocode, a.wait, **kw))
+            visited[normalize_url(site.url)] = started
+            if i % 20 == 0:
+                checkpoint()
     client.close()
 
-    merged = {"type": "FeatureCollection",
-              "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-              "features": previous["features"] + new_feats}
-    summary = f"{len(new_feats)} cámaras nuevas ({len(merged['features'])} en la bandeja), {len(datasets)} datasets"
+    summary = (f"{len(new_feats)} cámaras nuevas " + (f"({', '.join(f'{k}: {v}' for k, v in stats.items())})" if stats else "")
+               + (f", {len(datasets)} datasets" if datasets is not None else ""))
     if a.dry_run:
-        print(json.dumps({"new_features": new_feats, "datasets": datasets}, ensure_ascii=False, indent=1))
-        client.log(f"[dry-run] {summary}; no se ha escrito nada")
+        print(json.dumps({"new_features": new_feats, "datasets": datasets or []}, ensure_ascii=False, indent=1))
+        log(f"[dry-run] {summary}; no se ha escrito nada")
         return 0
-    a.output.parent.mkdir(parents=True, exist_ok=True)
-    a.output.write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding="utf-8")
-    if datasets or not a.skip_datos:
-        a.datasets_output.parent.mkdir(parents=True, exist_ok=True)
-        a.datasets_output.write_text(json.dumps(
-            {"generated_at": merged["generated_at"], "datasets": datasets}, ensure_ascii=False, indent=1),
-            encoding="utf-8")
-    client.log(f"{summary} → {a.output}")
+    state["last_run"] = started
+    checkpoint(final=True)
+    if datasets is not None:
+        dsites.save_json(a.datasets_output, {"generated_at": started, "datasets": datasets})
+    log(summary)
     return 0
 
 
