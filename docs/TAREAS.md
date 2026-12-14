@@ -11,7 +11,7 @@ Ollama…: tareas pequeñas y cerradas), **Humano** (tú: decides, haces el merg
 | T03 | Importador DGT DATEX II v3.6 | Claude | Gemini | hecha (probar con el feed real) |
 | T04 | Worker de miniaturas + lazy polling + subida a R2 | Claude | Gemini | hecha (probar con R2 real) |
 | T05 | Globo, clusters, puntos, miniaturas por bbox, panel, hash | Claude | Gemini | hecha |
-| T06 | Ejecutar el importador DGT contra el feed real y corregir el parser si hace falta | Claude | Humano | pendiente |
+| T06 | Ejecutar el importador DGT contra el feed real y corregir el parser si hace falta | Claude | Humano | en revisión |
 | T07 | Investigar fuentes: MeteoGalicia, AEMET, Ayto. Madrid, Calle 30, estaciones de esquí, Puertos del Estado → `docs/fuentes/*.md` | Gemini | Humano | pendiente |
 | T08 | Importador Windy completo (paginación, categorías, URLs de imagen bajo demanda) | Claude | Gemini | pendiente |
 | T09 | Tests para `importers/windy.py` con una respuesta de ejemplo | Gratuita | Claude | pendiente |
