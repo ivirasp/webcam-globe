@@ -55,6 +55,13 @@ SOURCES: dict[str, dict] = {
         "license": "CC BY 4.0",
         "url": "https://informo.madrid.es/",
     },
+    "malaga": {
+        "module": "importers.malaga",
+        "name": "Ayuntamiento de Málaga (tráfico)",
+        "attribution": "Cámaras: © Ayuntamiento de Málaga, datos abiertos (CC BY 4.0)",
+        "license": "CC BY 4.0",
+        "url": "https://datosabiertos.malaga.eu/dataset/camaras-de-trafico",
+    },
 }
 
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "frontend" / "data" / "cameras.geojson"
