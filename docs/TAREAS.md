@@ -26,4 +26,6 @@ Ollama…: tareas pequeñas y cerradas), **Humano** (tú: decides, haces el merg
 | T18 | Verificar T17 con los datos reales (número de cámaras e imágenes) y ajustar parsers/fixtures | Claude | Humano | pendiente |
 | T19 | Script de descubrimiento de fuentes (`scripts/discover_sources.py`) → bandeja de revisión | Claude | Gemini | hecha |
 | T20 | Descubrimiento: páginas semilla (la búsqueda web está bloqueada desde VPS), filtro de datos.gob.es por título, marca de ya integrados, catálogo desde la web publicada | Claude | Gemini | hecha |
-| T21 | Importadores de fuentes nuevas de datos.gob.es (Málaga, Vitoria-Gasteiz, M30 integradas; 7 descartadas en `docs/fuentes/descartadas.md`) | Claude | Gemini | en revisión |
+| T21 | Importadores de fuentes nuevas de datos.gob.es (Málaga, Vitoria-Gasteiz, M30 integradas; 7 descartadas en `docs/fuentes/descartadas.md`) | Claude | Gemini | hecha |
+| T22 | Catálogo: si una fuente falla al publicar, conservar sus cámaras del catálogo anterior (hoy se pierden hasta el día siguiente) | Claude | Gemini | pendiente |
+| T23 | Reintentar desde el VPS las fuentes sin verificar de T21: València, Bizkaia, Pamplona, Bilbao, Sant Boi | Claude | Humano | pendiente |
