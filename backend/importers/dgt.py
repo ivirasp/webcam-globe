@@ -56,7 +56,7 @@ def parse(xml_bytes: bytes) -> list[Camera]:
         road = _road_name(dev)
         km = _find_text(dev, "kilometerPoint")
         province = _find_text(dev, "province")
-        destination = _find_text(dev, "destination", "directionBound", "towardsLocation")
+        destination = _find_text(dev, "roadDestination", "destination", "directionBound", "towardsLocation")
         parts = [p for p in [road, f"km {km}" if km else None] if p]
         name = " ".join(parts) or f"Cámara DGT {dev_id}"
         if destination:

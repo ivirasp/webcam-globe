@@ -1,27 +1,1305 @@
 {
-  "type": "FeatureCollection",
-  "features": [
-    {
-      "type": "Feature",
-      "geometry": { "type": "Point", "coordinates": [-3.9403, 42.2624] },
-      "properties": {
-        "id": "dgt:176130", "name": "A-62 km 25.3 → Burgos", "source": "dgt",
-        "image_url": "https://etraffic.dgt.es/camarasEtraffic/176130.jpg", "stream_url": null, "rehost": true,
-        "altitude": null, "thumb_url": null, "thumb_updated_at": null,
-        "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
-        "extra": { "province": "Burgos", "source_url": "https://nap.dgt.es/" }
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": { "type": "Point", "coordinates": [-3.9953, 42.2272] },
-      "properties": {
-        "id": "dgt:176131", "name": "A-62 km 31.2 → Portugal", "source": "dgt",
-        "image_url": "https://etraffic.dgt.es/camarasEtraffic/176131.jpg", "stream_url": null, "rehost": true,
-        "altitude": null, "thumb_url": null, "thumb_updated_at": null,
-        "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
-        "extra": { "province": "Burgos", "source_url": "https://nap.dgt.es/" }
-      }
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -6.957267,
+     42.67127
+    ]
+   },
+   "properties": {
+    "id": "dgt:1042",
+    "name": "A-6 km 422.76",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/1042.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "León",
+     "source_url": "https://nap.dgt.es/"
     }
-  ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -2.290406,
+     42.435738
+    ]
+   },
+   "properties": {
+    "id": "dgt:1078",
+    "name": "AP-68 km 143.2 → Bilbao",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/1078.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Rioja, La",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -1.7219743,
+     42.097122
+    ]
+   },
+   "properties": {
+    "id": "dgt:1081",
+    "name": "AP-68 km 208.47 → Bilbao",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/1081.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Navarra",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -0.09521111,
+     39.983807
+    ]
+   },
+   "properties": {
+    "id": "dgt:1218",
+    "name": "AP-7 km 433.5",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/1218.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Castellón/Castelló",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -1.7399278,
+     37.64078
+    ]
+   },
+   "properties": {
+    "id": "dgt:1241",
+    "name": "A-7 km 640.5",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/1241.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Murcia",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -3.1857,
+     43.3598
+    ]
+   },
+   "properties": {
+    "id": "dgt:1517",
+    "name": "A-8 km 142.7 → Galicia",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/1517.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Cantabria",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -4.3953,
+     43.3608
+    ]
+   },
+   "properties": {
+    "id": "dgt:1531",
+    "name": "A-8 km 262.8 → Galicia",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/1531.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Cantabria",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -0.5766639,
+     38.306896
+    ]
+   },
+   "properties": {
+    "id": "dgt:159",
+    "name": "A-70 km 26.4",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/159.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Alicante/Alacant",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -6.94464,
+     37.241062
+    ]
+   },
+   "properties": {
+    "id": "dgt:1599",
+    "name": "H-30 km 15.9",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/1599.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Huelva",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -5.441117,
+     36.18298
+    ]
+   },
+   "properties": {
+    "id": "dgt:160004",
+    "name": "A-7 km 1113.3",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/160004.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Cádiz",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -5.5734,
+     41.0281
+    ]
+   },
+   "properties": {
+    "id": "dgt:160021",
+    "name": "A-62 km 228.9 → Burgos",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/160021.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Salamanca",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -0.42355555,
+     39.40148
+    ]
+   },
+   "properties": {
+    "id": "dgt:1636",
+    "name": "CV-33 km 3.0",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/1636.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Valencia/València",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.621719,
+     43.32572
+    ]
+   },
+   "properties": {
+    "id": "dgt:164127",
+    "name": "A-8 km 569.9 → Baamonde",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/164127.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Lugo",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     0.5358614,
+     42.618206
+    ]
+   },
+   "properties": {
+    "id": "dgt:164372",
+    "name": "A-139 km 62.5 → Francia",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/164372.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Huesca",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     2.778187,
+     39.497368
+    ]
+   },
+   "properties": {
+    "id": "dgt:165402",
+    "name": "Ma-19 km 15.4 → Llucmajor",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/165402.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Balears, Illes",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -1.3323796,
+     40.746815
+    ]
+   },
+   "properties": {
+    "id": "dgt:165640",
+    "name": "A-23 km 165.432 → Francia",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/165640.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Teruel",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.414807,
+     41.81471
+    ]
+   },
+   "properties": {
+    "id": "dgt:165669",
+    "name": "A-75 km 12.65",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/165669.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Ourense",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -8.696377,
+     42.183964
+    ]
+   },
+   "properties": {
+    "id": "dgt:165883",
+    "name": "VG-20 km 10.3",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/165883.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Pontevedra",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -1.7609,
+     43.3439
+    ]
+   },
+   "properties": {
+    "id": "dgt:166757",
+    "name": "N-121-A km 75.2 → España",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/166757.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Gipuzkoa",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -6.8177,
+     40.6016
+    ]
+   },
+   "properties": {
+    "id": "dgt:166912",
+    "name": "N-620 km 350.8 → España",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/166912.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Salamanca",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -5.942823,
+     37.379898
+    ]
+   },
+   "properties": {
+    "id": "dgt:167836",
+    "name": "SE-30 km 3.0",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/167836.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Sevilla",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -4.52147,
+     40.82862
+    ]
+   },
+   "properties": {
+    "id": "dgt:168000",
+    "name": "AP-6 km 92.7 → Madrid",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/168000.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Segovia",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -4.5277,
+     40.72297
+    ]
+   },
+   "properties": {
+    "id": "dgt:168020",
+    "name": "AP-51 km 92.5 → Madrid",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/168020.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Ávila",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -5.8232365,
+     43.021187
+    ]
+   },
+   "properties": {
+    "id": "dgt:168077",
+    "name": "AP-66 km 76.71 → León",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/168077.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Asturias",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -5.88928,
+     42.906063
+    ]
+   },
+   "properties": {
+    "id": "dgt:168099",
+    "name": "AP-66 km 93.12 → Gijón",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/168099.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "León",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -0.4241051,
+     42.286823
+    ]
+   },
+   "properties": {
+    "id": "dgt:168125",
+    "name": "A-23 km 377.865 → Huesca",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/168125.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Huesca",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -0.662864,
+     41.577072
+    ]
+   },
+   "properties": {
+    "id": "dgt:169207",
+    "name": "ARA-A1 km 0.88",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/169207.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Zaragoza",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -4.7187,
+     41.6757
+    ]
+   },
+   "properties": {
+    "id": "dgt:169357",
+    "name": "VA-20 km 1.4 → A-62",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/169357.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Valladolid",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     0.396165,
+     41.497112
+    ]
+   },
+   "properties": {
+    "id": "dgt:169491",
+    "name": "AP-2 km 119.0 → Mediterraneo",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/169491.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Huesca",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -5.333468,
+     35.88003
+    ]
+   },
+   "properties": {
+    "id": "dgt:169538",
+    "name": "N-352 km 2.1",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/169538.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Ceuta",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -3.554722,
+     36.96417
+    ]
+   },
+   "properties": {
+    "id": "dgt:169624",
+    "name": "A-44 km 158.3",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/169624.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Granada",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -3.7012,
+     42.3218
+    ]
+   },
+   "properties": {
+    "id": "dgt:176140",
+    "name": "BU-11 km 3.7 → Burgos N-1",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/176140.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Burgos",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -8.642311,
+     42.866604
+    ]
+   },
+   "properties": {
+    "id": "dgt:179569",
+    "name": "AG-56 km 6.45",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/179569.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Coruña, A",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -4.389464,
+     42.42599
+    ]
+   },
+   "properties": {
+    "id": "dgt:187228",
+    "name": "A-67 km 58.015 → Palencia",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/187228.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Palencia",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -2.430552,
+     41.183254
+    ]
+   },
+   "properties": {
+    "id": "dgt:188872",
+    "name": "A-15 km 2.95 → A-2",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/188872.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Soria",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -4.478187,
+     36.653507
+    ]
+   },
+   "properties": {
+    "id": "dgt:221",
+    "name": "MA-20 km 1.592",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/221.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Málaga",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -5.616,
+     41.9809
+    ]
+   },
+   "properties": {
+    "id": "dgt:26",
+    "name": "A-6 km 257.84 → A Coruña",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/26.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Zamora",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -1.5742,
+     38.415405
+    ]
+   },
+   "properties": {
+    "id": "dgt:360",
+    "name": "A-30 km 75.15",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/360.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Albacete",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -3.6454,
+     41.381
+    ]
+   },
+   "properties": {
+    "id": "dgt:40",
+    "name": "A-1 km 123.05 → Madrid",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/40.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Segovia",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -4.371625,
+     38.01087
+    ]
+   },
+   "properties": {
+    "id": "dgt:417",
+    "name": "A-4 km 358.2",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/417.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Córdoba",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -2.653542,
+     36.813553
+    ]
+   },
+   "properties": {
+    "id": "dgt:521",
+    "name": "A-7 km 805.0",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/521.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Almería",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -3.116381,
+     40.661095
+    ]
+   },
+   "properties": {
+    "id": "dgt:629",
+    "name": "A-2 km 61.1 → Madrid",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/629.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Guadalajara",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -3.137812,
+     40.104324
+    ]
+   },
+   "properties": {
+    "id": "dgt:685",
+    "name": "A-3 km 64.9 → Valencia",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/685.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Madrid",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -2.27313,
+     39.584553
+    ]
+   },
+   "properties": {
+    "id": "dgt:711",
+    "name": "A-3 km 169.6 → Madrid",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/711.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Cuenca",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -3.5116847,
+     39.666683
+    ]
+   },
+   "properties": {
+    "id": "dgt:738",
+    "name": "A-4 km 96.05 → Bailen",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/738.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Toledo",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -3.491045,
+     38.515427
+    ]
+   },
+   "properties": {
+    "id": "dgt:747",
+    "name": "A-4 km 231.28 → Madrid",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/747.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Ciudad Real",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -3.5942342,
+     38.281914
+    ]
+   },
+   "properties": {
+    "id": "dgt:754",
+    "name": "A-4 km 266.43 → Bailen",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/754.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Jaén",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -6.378077,
+     38.909767
+    ]
+   },
+   "properties": {
+    "id": "dgt:786",
+    "name": "A-5 km 344.5 → Madrid",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/786.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Badajoz",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -5.730641,
+     39.781605
+    ]
+   },
+   "properties": {
+    "id": "dgt:814",
+    "name": "A-5 km 203.75 → Badajoz",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/814.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Cáceres",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -4.729906,
+     39.981606
+    ]
+   },
+   "properties": {
+    "id": "dgt:832",
+    "name": "A-5 km 106.8 → Madrid",
+    "source": "dgt",
+    "image_url": "https://etraffic.dgt.es/camarasEtraffic/832.jpg",
+    "stream_url": null,
+    "rehost": true,
+    "altitude": null,
+    "thumb_url": null,
+    "thumb_updated_at": null,
+    "attribution": "Cámaras: © Dirección General de Tráfico (DGT), CC BY",
+    "extra": {
+     "province": "Toledo",
+     "source_url": "https://nap.dgt.es/"
+    }
+   }
+  }
+ ]
 }
