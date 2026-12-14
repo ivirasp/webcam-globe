@@ -62,6 +62,20 @@ SOURCES: dict[str, dict] = {
         "license": "CC BY 4.0",
         "url": "https://datosabiertos.malaga.eu/dataset/camaras-de-trafico",
     },
+    "vitoria": {
+        "module": "importers.vitoria",
+        "name": "Ayuntamiento de Vitoria-Gasteiz (tráfico)",
+        "attribution": "Cámaras: © Ayuntamiento de Vitoria-Gasteiz, datos abiertos (CC BY 4.0)",
+        "license": "CC BY 4.0",
+        "url": "https://www.vitoria-gasteiz.org/",
+    },
+    "m30": {
+        "module": "importers.m30",
+        "name": "Madrid Calle 30 (M-30)",
+        "attribution": "Cámaras: © Madrid Calle 30 / Ayuntamiento de Madrid, datos abiertos (CC BY 4.0)",
+        "license": "CC BY 4.0",
+        "url": "https://www.mc30.es/",
+    },
 }
 
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "frontend" / "data" / "cameras.geojson"
