@@ -12,11 +12,13 @@ def _load():
 
 def test_crtvg_parse():
     cams = crtvg.parse(_load())
-    assert [c.id for c in cams] == ["crtvg:1", "crtvg:2", "crtvg:3"]  # la inactiva se salta
+    assert [c.id for c in cams] == ["crtvg:iumMQCbpXLndFtL58bVgee", "crtvg:YozrfwhaoLQ3RUAZwybdBc",
+                                    "crtvg:RHmQpsPGzY6MEtA8yW9aJd"]  # la inactiva se salta
     c = cams[0]
     assert c.source == "crtvg" and c.is_valid() and not c.rehost
     assert c.image_url is None
-    assert c.stream_url == "https://camarasweb.g24.gal/camviewer/?camera=1"
+    assert c.stream_url == "https://camarasweb.g24.gal/camviewer/?camera=iumMQCbpXLndFtL58bVgee"
+    assert (c.name, c.lat, c.lon) == ("A Coruña", 43.372863, -8.410206)
     assert c.extra["source_url"] == "https://camarasweb.g24.gal/"
     assert "solo enlace" in c.extra["license"]
 
