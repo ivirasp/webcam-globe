@@ -1,0 +1,6 @@
+{"cameras": [
+  {"id": "1", "name": "Santiago de Compostela - Obradoiro", "location": {"lat": 42.8806, "lon": -8.5446}, "active": true, "error_status": false},
+  {"id": "2", "name": "A Coruña - Torre de Hércules", "location": {"lat": 43.3860, "lon": -8.4058}, "active": true, "error_status": false},
+  {"id": "3", "name": "Vigo - Illas Cíes", "location": {"lat": 42.2290, "lon": -8.9060}, "active": true, "error_status": true},
+  {"id": "99", "name": "Cámara inventada inactiva", "location": {"lat": 42.0, "lon": -8.0}, "active": false, "error_status": false}
+]}
