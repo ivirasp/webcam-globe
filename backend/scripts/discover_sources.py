@@ -69,7 +69,7 @@ INTEGRATED_HINTS = [
     "gencat.cat/transit/opendata/cameres", "jsoncamaras.action", "202088-0-trafico-camaras",
     "informo.madrid.es/informo/tmadrid/cctv", "json-camaras-meteogalicia",
     "malaga.eu/recursos/transporte/trafico/da_camarastrafico", "vitoria-gasteiz.org/c11-01w/cameras",
-    "mc30.es/xml-data/camaras.xml",
+    "mc30.es/xml-data/camaras.xml", "camarasweb.g24.gal",
 ]
 
 REQUEST_DELAY = 2.5          # segundos entre peticiones HTTP

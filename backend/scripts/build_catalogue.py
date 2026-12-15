@@ -82,6 +82,13 @@ SOURCES: dict[str, dict] = {
         "license": "CC BY 4.0",
         "url": "https://www.mc30.es/",
     },
+    "crtvg": {
+        "module": "importers.crtvg",
+        "name": "CRTVG · G24 (solo enlace)",
+        "attribution": "Cámaras: © CRTVG · G24 (solo enlace al visor oficial)",
+        "license": "Todos los derechos reservados — solo enlace",
+        "url": "https://camarasweb.g24.gal/",
+    },
 }
 
 CATALOG_URL = os.getenv("CATALOG_URL", "https://ivirasp.github.io/webcam-globe/data/cameras.geojson")

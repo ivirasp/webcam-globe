@@ -20,6 +20,7 @@ imagen o el vídeo en directo. Coste objetivo: ~0 €.
 | Málaga (Ayuntamiento, tráfico) | 🟡 importador hecho (145 cámaras) | GeoJSON (WGS84) | CC BY 4.0 | Sí, con atribución | El `.gml` del catálogo falla en el servidor; se usa el `.geojson` del mismo recurso. Imagen JPEG directa (`URLIMAGEN`) |
 | Vitoria-Gasteiz (Ayuntamiento, tráfico) | 🟡 importador hecho (40 cámaras), licencia por confirmar | GeoJSON (WGS84) | CC BY 4.0 (según portal; sin confirmar en datos.gob.es) | Sí, con atribución | Imagen JPEG directa; nombre bilingüe `es#eu` (se usa el castellano) |
 | Madrid Calle 30 (M-30) | 🟡 importador hecho (37 cámaras) | XML (`mc30.es/xml-data/camaras.xml`) | CC BY 4.0 (publicado en datos.madrid.es) | Sí, con atribución | Algunas imágenes son un placeholder de ~1,7 KB cuando la cámara no emite |
+| CRTVG · G24 (cámaras web) | 🔗 solo enlace, permiso pedido (26 cámaras) | JSON (`https://camarasweb.g24.gal/assets/camarasweb.g24.gal/config.json`) | Todos los derechos reservados (aviso legal de g24.gal: sin permiso escrito no se puede reproducir ni publicar) | **No** | Solo nombre, posición y enlace al visor oficial (`/camviewer/?camera=<id>`). No se guarda ni el HLS, ni la miniatura, ni las descripciones. Si llega el permiso, se cambiará en otra tarea |
 | AEMET, estaciones de esquí, puertos | ⬜ por investigar | | | | Gemini documenta cada una en `docs/fuentes/` |
 
 ### Almacenamiento

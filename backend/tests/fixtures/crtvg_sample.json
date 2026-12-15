@@ -1,0 +1,8 @@
+{"tenant_url": "camarasweb.g24.gal",
+ "_nota": "3 registros reales de https://camarasweb.g24.gal/assets/camarasweb.g24.gal/config.json (15/12/2026), RECORTADOS: sin url (HLS), thumbnail ni descripciones (contenido de la CRTVG, uso no autorizado). El 4.º es inventado e inactivo.",
+ "cameras": [
+  {"id": "iumMQCbpXLndFtL58bVgee", "name": "A Coruña", "location": {"lat": 43.372863, "lon": -8.410206}, "active": true, "error_status": "ok"},
+  {"id": "YozrfwhaoLQ3RUAZwybdBc", "name": "Cabo de Fisterra", "location": {"lat": 42.882361, "lon": -9.271957}, "active": true, "error_status": "ok"},
+  {"id": "RHmQpsPGzY6MEtA8yW9aJd", "name": "Santiago, Praza do Obradoiro", "location": {"lat": 42.880438, "lon": -8.545636}, "active": true, "error_status": "ok"},
+  {"id": "inventada99", "name": "Cámara inventada inactiva", "location": {"lat": 42.0, "lon": -8.0}, "active": false, "error_status": "offline"}
+ ]}

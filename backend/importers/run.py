@@ -9,7 +9,8 @@ SOURCES = {"dgt": "importers.dgt", "windy": "importers.windy",
            "euskadi": "importers.euskadi", "catalunya": "importers.catalunya",
            "madrid": "importers.madrid",
            "malaga": "importers.malaga",
-           "vitoria": "importers.vitoria", "m30": "importers.m30"}
+           "vitoria": "importers.vitoria", "m30": "importers.m30",
+           "crtvg": "importers.crtvg"}
 
 
 def main(argv: list[str]) -> int:
