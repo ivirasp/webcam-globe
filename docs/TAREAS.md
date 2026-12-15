@@ -32,4 +32,6 @@ Ollama…: tareas pequeñas y cerradas), **Humano** (tú: decides, haces el merg
 | T24 | Descubrimiento sin buscadores: webs oficiales de Wikidata (por tandas) + webcams de OpenStreetMap | Claude | Gemini | hecha |
 | T25 | Descubrimiento: mejoras tras la 1.ª ejecución real (reproductores, MJPEG, imágenes etiquetadas, motivos de descarte, oficial/privado, un dominio por tanda) | Claude | Gemini | hecha (pendiente revisión de Gemini) |
 | T26 | Pedir la revisión de Gemini de T25 (PR #15) cuando se renueve el cupo y aplicar lo que proceda | Claude | Gemini | pendiente |
-| T27 | Cámaras de la CRTVG (G24) solo como enlace (sin vídeo, miniaturas ni descripciones; permiso pedido) | Claude | Gemini | en revisión |
+| T27 | Cámaras de la CRTVG (G24) solo como enlace (sin vídeo, miniaturas ni descripciones; permiso pedido) | Claude | Gemini | hecha |
+| T28 | Descubrimiento: falsos positivos («campana»≠cam, YouTube de portadas, «no-cache») + limpiar bandeja + herramienta de revisión (con comprobación de uso comercial) | Claude | Gemini | pendiente |
+| T29 | CRTVG: si conceden permiso (también comercial), mostrar su reproductor oficial incrustado con logo y enlace | Claude | Humano | esperando respuesta |

@@ -29,6 +29,12 @@ docs/                SPEC, TAREAS, FLUJO_IA, prompts reutilizables
 5. **Nada de secretos en el repo.** Claves en `.env` (ignorado). Documenta variables nuevas en `.env.example`.
 6. **Respeta las fuentes:** cada importador declara `source`, `license` y `attribution`, y si su imagen
    puede re-alojarse (`rehost`). Nunca re-alojes imágenes de fuentes con `rehost=False`.
+6b. **La web tendrá publicidad (uso comercial).** Una fuente solo se integra si su licencia o sus
+   condiciones **permiten el uso comercial** (p. ej. CC BY, ODC-BY, aviso legal que permita la
+   reutilización comercial). Si prohíbe el uso comercial o exige permiso (p. ej. «solo uso personal y
+   privado»), como mucho se muestra **solo como enlace** a su visor oficial (`image_url=None`,
+   `stream_url` = página oficial), sin vídeo, miniaturas ni textos suyos, hasta tener permiso escrito.
+   Si no está claro, se pregunta al humano. Anota la decisión en `docs/SPEC.md` (columna «Uso comercial»).
 7. **Actualiza `docs/TAREAS.md`** al empezar (estado `en curso`) y al terminar (`en revisión`).
 8. Comentarios y docs en español; nombres de código en inglés.
 

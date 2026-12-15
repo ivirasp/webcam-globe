@@ -5,6 +5,20 @@ Una web (PWA) con un globo 3D donde se ven webcams públicas de todo el mundo: a
 está lejos, como puntos a media distancia y como miniaturas actualizadas de cerca. Al hacer clic se abre la
 imagen o el vídeo en directo. Coste objetivo: ~0 €.
 
+**Modelo:** la web tendrá **publicidad** (uso comercial). Cada fuente debe permitirlo; si no, va solo
+como enlace a su visor oficial (regla 6b de `AGENTS.md`).
+
+| Fuente | Licencia | Uso comercial |
+|---|---|---|
+| DGT | CC BY | ✅ citando a la DGT |
+| Madrid, Calle 30, Málaga, Vitoria-Gasteiz, Euskadi | CC BY 4.0 | ✅ citando la fuente |
+| Vigo | ODC-BY | ✅ citando la fuente |
+| Cataluña (SCT) | Llicència oberta d'ús d'informació – Catalunya | ✅ citando la fuente |
+| MeteoGalicia | Aviso legal Xunta (reutilización, también comercial, citando la fuente) | ✅ |
+| CRTVG (G24) | Todos los derechos reservados; «uso persoal e privado», uso comercial prohibido | ❌ → **solo enlace**; permiso solicitado |
+| Windy (no integrada) | Condiciones de Windy | ⚠️ por verificar antes de integrar |
+| Candidatos del descubrimiento | Variable | ⚠️ se comprueba uno a uno al revisar |
+
 ## 1. Catálogo de cámaras
 
 ### Fuentes
