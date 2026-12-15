@@ -10,3 +10,6 @@
 #
 # Ejemplo:
 # https://www.ayuntamiento-ejemplo.es/turismo/webcam-playa   # Playa X, Ayto. de Ejemplo
+
+# Galicia — huecos detectados al comparar con webcamsgalicia.com (15/12/2026)
+https://www.concellodevaldovino.com/que-facer/de-praia/   # Praias de Valdoviño, Concello de Valdoviño
